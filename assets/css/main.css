@@ -40,7 +40,7 @@
   --pad-top: 24px;
   --pad-x: 16px;
   --pad-bottom: 14px;
-  --title-size: min(26px, (100vw - 32px) / 13.6); /* 26 px mieści się w 358 */
+  --title-size: min(26px, (100vw - 32px) / 13.8); /* 26 px mieści się w 358 */
   --text-size: 16px;
   --text-leading: 19px;
   --row-gap: 8px;
@@ -346,7 +346,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
     --text-leading: calc(var(--text-size) * 19 / 16);
     --row-gap: calc(var(--text-size) * 8 / 16);
     --row-pad: calc(var(--text-size) * 11 / 16);
-    --title-size: min(26px, (100vw - 32px) / 13.6, var(--text-size) * 26 / 16);
+    --title-size: min(26px, (100vw - 32px) / 13.8, var(--text-size) * 26 / 16);
     --pad-top: clamp(14px, 100dvh * 0.03, 24px);
     --bear-gap: clamp(10px, 100dvh * 0.028, 24px);
   }
