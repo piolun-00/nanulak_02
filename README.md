@@ -75,6 +75,9 @@ Resting (oddech, pętla 4,2 s) → hover/tap → Wake up (ucho + powieka, 2,5 s)
 ```
 
 - Każda animacja kończy się tam, gdzie zaczyna następna (powieka zamknięta ↔ otwarta), więc nie ma skoków.
+- Bez przeskoków (Radek 21.12): budzenie w połowie oddechu najpierw przewija oddech do klatki b00 (ok. 0,2 s);
+  ponowne budzenie w trakcie zasypiania wraca z bieżącego przeciągnięcia i powieki płynnie, a zasypianie
+  rusza dopiero, gdy ciało wróci do pozycji wyjściowej.
 - Szybkie najechanie i zjechanie: miś najpierw otwiera oko, dopiero potem zasypia.
   Najechanie w trakcie zasypiania wraca do „obudzony” od bieżącej pozycji powieki.
 - „Z” ulatują pod górną krawędź na początku budzenia i ruszają w kółko, gdy powieka prawie opadnie (ok. 2,9 s zasypiania); 0,4 s później znad głowy wychodzi pierwsza nowa „Z”.

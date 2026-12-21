@@ -636,8 +636,10 @@
     body.setAttribute("d", FRAMES[name]);
   }
   function setLid(v) { lidY = v; lid.setAttribute("transform", `translate(0 ${v.toFixed(2)})`); }
+  let rigS = 1, rigY = 0; // bieżące przeciąganie się (żeby wracać płynnie, bez skoku)
   function setRig(scale, y) {
-    if (scale === 1 && y === 0) { rig.removeAttribute("transform"); return; }
+    rigS = scale; rigY = y;
+    if (Math.abs(scale - 1) < 0.0005 && Math.abs(y) < 0.01) { rigS = 1; rigY = 0; rig.removeAttribute("transform"); return; }
     rig.setAttribute("transform",
       `translate(0 ${y.toFixed(2)}) translate(${CENTER_X} ${CENTER_Y}) scale(1 ${scale.toFixed(4)}) translate(${-CENTER_X} ${-CENTER_Y})`);
   }
@@ -659,11 +661,14 @@
     if (ms) sleepTimer = setTimeout(() => { wantAwake = false; }, ms);
     if (phase === "resting") {
       zzzWake();
+      // w połowie oddechu ciało najpierw wraca do klatki b00 (bearTick przewija oddech
+      // do tyłu, ok. 0,2 s), dopiero potem rusza budzenie: bez przeskoku kształtu
+      if (!reduceMotion && currentFrame !== "b00") return;
       enter(reduceMotion ? "awake" : "waking");
     } else if (phase === "falling") {
-      // jeszcze nie zasnął: wraca do „awake” od bieżącej powieki
+      // jeszcze nie zasnął: wraca do „awake” od bieżącej powieki i bieżącego
+      // przeciągnięcia (rig wraca płynnie w fazie awake)
       zzzWake();
-      setRig(1, 0);
       enter("awake");
     }
   }
@@ -697,7 +702,13 @@
     const canLook = phase === "awake" || (phase === "waking" && t / WAKE_MS * 100 >= WAKE_SETTLED);
 
     if (phase === "resting") {
-      if (wantAwake) { wake(); t = 0; }
+      if (wantAwake && !reduceMotion && /^b\d\d$/.test(currentFrame) && currentFrame !== "b00") {
+        // przewijanie oddechu do tyłu, 2 klatki na odświeżenie ekranu
+        const n = Math.max(0, parseInt(currentFrame.slice(1), 10) - 2);
+        setFrame(`b${String(n).padStart(2, "0")}`);
+        setLid(0);
+        if (n === 0) { wake(); t = 0; phaseStart = now; }
+      } else if (wantAwake) { wake(); t = 0; phaseStart = now; }
       else if (reduceMotion) { setFrame("b00"); setLid(0); }
       else { setFrame(frameAt(REST_SEQ, (t % REST_MS) / REST_MS * 100)); setLid(0); }
     }
@@ -712,9 +723,10 @@
       }
     } else if (phase === "awake") {
       setFrame("b00");
+      if (rigS !== 1 || rigY !== 0) setRig(rigS + (1 - rigS) * 0.15, rigY * 0.85);
       // powieka dojeżdża do otwartej (np. po powrocie z przerwanego zasypiania)
       setLid(lidY + (LID_OPEN - lidY) * Math.min(1, (reduceMotion ? 1 : 0.2)));
-      if (!wantAwake) {
+      if (!wantAwake && rigS === 1 && rigY === 0) {
         fallFromLid = lidY;
         enter(reduceMotion ? "resting" : "falling", now);
         if (reduceMotion) { setLid(0); zzzSleep(); }
