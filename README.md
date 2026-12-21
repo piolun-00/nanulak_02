@@ -37,6 +37,7 @@ og-image.png             podgląd do udostępniania (1200 × 630)
 |---|---|---|
 | Poziom (desktop, tablet poziomo) | ≥ 1000 px, poziomo, ≥ 567 px wysokości | Miś przyklejony do prawego dolnego rogu, skala `--u` (1 px przy 1440 × 810 i 1194 × 834; rośnie do 1,6 na dużych ekranach, maleje, zanim głowa wejdzie na kontakty) |
 | Pion / wąsko (tablet pionowo) | ≥ 600 px | Tytuł 34, kontakty w dwóch kolumnach (prawa 181 px), miś nad kontaktami |
+| Pion (mobile, tablet) | aspect ≤ 1 | Bez przewijania: wszystko w 100dvh; miś wypełnia miejsce między tytułem a kontaktami, na mobile tekst maleje do 13 px na niskich ekranach |
 | Mobile | < 600 px | Tytuł 26, każda informacja w osobnym wierszu, tekst 16/19 |
 
 ## Zachowanie
@@ -47,10 +48,13 @@ og-image.png             podgląd do udostępniania (1200 × 630)
   dopiero, gdy nad głową jest wolne miejsce. „Z” odbijają się od siebie, więc nie nachodzą
   na siebie. Gdy miś się budzi, wszystkie ulatują w górę i stają przy górnej krawędzi
   (w całości widoczne, w razie potrzeby w kilku rzędach); gdy zaśnie, znów krążą.
-  Na dotyku uciekają spod palca. Przełączniki i liczby: obiekt `ZZZ` w `main.js`.
+  Wyłaniają się spokojnie (ok. 2,8 s rosną i nabierają krycia), losowane z 4 kształtów makiety
+  i 13 nowych (Figma, sekcja z-tki 1647:4053; szary nie barwi linków). Nie da się ich złapać,
+  przeciągnąć ani odepchnąć. Przełączniki i liczby: obiekt `ZZZ` w `main.js`.
 - **Miś** domyślnie śpi i oddycha. Mysz: hover na misiu albo na dowolnym tekście go budzi
   (ucho drga, powieka się unosi, oko śledzi kursor), „Z” ulatują pod krawędź; po zjechaniu zasypia.
-  Dotyk: tap w misia budzi go na ok. 3 s, oko patrzy na miejsce dotyku. Szczegóły niżej.
+  Dotyk: tap w misia budzi go na ok. 3 s (licząc od puszczenia palca), oko patrzy na miejsce
+  dotyku. Tap w link nie budzi misia na stałe (focus budzi tylko z klawiatury). Szczegóły niżej.
 - **Linki** (telefony, mail, adres, Facebook) na hover / focus / tap biorą kolor jednej z „Z”,
   nigdy tego samego dwa razy z rzędu. Zwykły tekst nie zmienia koloru, tylko budzi misia.
   Focus z klawiatury: dodatkowo ramka 2 px, promień 4, odstęp 6/1.

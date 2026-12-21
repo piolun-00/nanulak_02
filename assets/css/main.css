@@ -50,6 +50,8 @@
      Widoczna część: 260 px przy 390, 508 px przy 834, ale nie więcej niż
      605 jednostek, bo klatki animacji kończą się na 609. */
   --u: clamp(0.43px, 0.5px + (100vw - 390px) * 0.000586, 1px);
+  --row-pad: 11px;
+  --phones-gap: 4px;
   --bear-visible: min(260px + (100vw - 390px) * 0.559, 605 * var(--u));
   --bear-gap: 24px; /* od dołu misia do kontaktów */
 }
@@ -158,6 +160,9 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   height: auto;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
   will-change: transform;
 }
 .zzz__z.is-gone { opacity: 0; }
@@ -183,7 +188,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 .info__address,
 .info__email,
 .info__row--hours {
-  padding-bottom: 11px;
+  padding-bottom: var(--row-pad);
   border-bottom: 1px solid var(--color-line);
 }
 .info__row--hours { gap: 0; }
@@ -192,11 +197,18 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px; /* odstęp między telefonami (do potwierdzenia przez Radka) */
+  gap: var(--phones-gap); /* odstęp między telefonami (do potwierdzenia przez Radka) */
 }
 
 .info__email { display: flex; }
-.info__row--links { flex-direction: row; }
+.info__row--links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: var(--col-gap, 12px);
+  row-gap: calc(var(--row-gap) * 0.75);
+}
 
 /* --- Link (komponent link--geologica) ------------------------------------ */
 .link {
@@ -246,11 +258,9 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 }
 .status--closed .status__icon { background-image: url("../img/icons/status-closed.svg"); }
 
-/* Prawa kolumna wiersza godzin: status, a pod nim stopka (ten sam styl, bez hovera) */
-.info__state { display: flex; flex-direction: column; }
-.info__copyright { margin: 0; }
-/* w wąskiej kolumnie łamiemy świadomie po roku, a nie w przypadkowym miejscu */
-.info__copyright span { white-space: nowrap; }
+/* Stopka w ostatnim wierszu, zawsze w jednej linii (Radek 21.12): obok Facebooka
+   po prawej, a gdy się nie mieści (mobile), w osobnej linii pod nim. */
+.info__copyright { white-space: nowrap; }
 
 /* ==========================================================================
    Pion / wąsko (tablet pionowo 834 × 1194)
@@ -287,8 +297,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   .info__hours { flex: 1 1 0; min-width: 0; }
   .info__phones,
   .info__email,
-  .info__state { flex: none; width: var(--col-right); }
-  .info__copyright span { display: block; }
+  .info__row--hours .status { flex: none; width: var(--col-right); }
 
   .status { gap: calc(var(--text-size) * 7 / 14); }
   .status__icon {
@@ -301,6 +310,45 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   .info__link-icon {
     width: calc(var(--text-size) * 24 / 14);
     height: calc(var(--text-size) * 25 / 14);
+  }
+}
+
+/* ==========================================================================
+   Pion (mobile i tablet): wszystko mieści się w wysokości ekranu, bez przewijania
+   (Radek 21.12). Wysokość = widoczna część okna (dvh, w Safari bez pasków).
+   Tekst maleje na niskich ekranach, a miś wypełnia to, co zostaje między
+   tytułem a kontaktami (skala liczona też od wysokości sceny, jednostki cqh).
+   ========================================================================== */
+@media (max-aspect-ratio: 1/1) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .placeholder {
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .scene {
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+  }
+  .scene__bear {
+    /* mniejsza z dwóch skal: od szerokości (--u) i od wysokości sceny */
+    --uu: min(var(--u), (100cqh - var(--bear-gap) - 6px) / 567);
+    width: calc(609 * var(--uu));
+    left: calc(100% - min(var(--bear-visible), 605 * var(--uu)));
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 599.98px) {
+  :root {
+    /* 16 px od ok. 780 px wysokości, w dół do 13 px (iPhone SE w Safari ma ~550) */
+    --text-size: clamp(13px, 16px - (780px - 100dvh) * 0.013, 16px);
+    --text-leading: calc(var(--text-size) * 19 / 16);
+    --row-gap: calc(var(--text-size) * 8 / 16);
+    --row-pad: calc(var(--text-size) * 11 / 16);
+    --title-size: min(26px, (100vw - 32px) / 13.6, var(--text-size) * 26 / 16);
+    --pad-top: clamp(14px, 100dvh * 0.03, 24px);
+    --bear-gap: clamp(10px, 100dvh * 0.028, 24px);
   }
 }
 

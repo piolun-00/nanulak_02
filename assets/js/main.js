@@ -104,7 +104,8 @@
     max: 18,              // najwięcej „Z” naraz
     firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu
     spawnEveryMs: 5000,   // potem co tyle ms
-    returnGapMs: 1100,    // odstęp między kolejnymi „Z” z makiety na starcie
+    returnGapMs: 2400,    // odstęp między kolejnymi „Z” z makiety na starcie
+    emergeS: 2.8,         // tyle sekund „Z” łagodnie wyłania się (rośnie i nabiera krycia)
     firstDelayMs: 700,    // pierwsza „Z” po wejściu na stronę
   };
 
@@ -131,6 +132,35 @@
   for (const el of document.querySelectorAll(".zzz__z")) {
     SHAPES[el.dataset.z] = { src: el.getAttribute("src"), color: el.dataset.color };
   }
+  // Nowe „Z” od Radka (Figma, sekcja z-tki 1647:4053): plik, kolor, rozmiar w ramce 166
+  // (przycięty do obrysu +4). W Figmie są mniejsze od 4 z makiety, więc NEW_SCALE.
+  const NEW_SCALE = 1.35;
+  const NEW_Z = {
+    n01: ["assets/img/zzz/zn-01-orange.svg", "#FF6832", 81.0, 143.0],
+    n02: ["assets/img/zzz/zn-02-olive.svg", "#A0A700", 144.5, 102.6],
+    n03: ["assets/img/zzz/zn-03-teal.svg", "#00B8A1", 99.6, 99.9],
+    n04: ["assets/img/zzz/zn-04-grey.svg", "#6A6A6A", 118.8, 107.5],
+    n05: ["assets/img/zzz/zn-05-pink.svg", "#FF53A6", 115.4, 70.7],
+    n06: ["assets/img/zzz/zn-06-sky.svg", "#00A9F6", 112.7, 124.1],
+    n07: ["assets/img/zzz/zn-07-blue.svg", "#7798FF", 122.3, 152.3],
+    n08: ["assets/img/zzz/zn-08-lime.svg", "#80B100", 120.9, 100.7],
+    n09: ["assets/img/zzz/zn-09-green.svg", "#00BE51", 131.5, 94.8],
+    n10: ["assets/img/zzz/zn-10-violet.svg", "#9B8AFF", 45.9, 34.3],
+    n11: ["assets/img/zzz/zn-11-gold.svg", "#CC9300", 79.1, 60.5],
+    n12: ["assets/img/zzz/zn-12-purple.svg", "#CF6AFB", 63.9, 120.5],
+    n13: ["assets/img/zzz/zn-13-magenta.svg", "#EF5BCF", 105.3, 77.8],
+  };
+  for (const [id, [src, color, w, h]] of Object.entries(NEW_Z)) {
+    SHAPES[id] = { src, color };
+    Z_SIZE[id] = [w * NEW_SCALE, h * NEW_SCALE];
+  }
+  const ALL_IDS = Object.keys(SHAPES);
+  // wczytujemy nowe kształty z wyprzedzeniem, żeby nie mrugały przy pierwszym wylocie
+  window.addEventListener("load", () => {
+    for (const id of Object.keys(NEW_Z)) new Image().src = SHAPES[id].src;
+  });
+  // Szary ma za słaby kontrast na tle, więc nie podświetla linków
+  const NO_TINT = new Set(["#6A6A6A"]);
 
   const zs = [];          // wszystkie „Z” na ekranie
   let zzzMode = "asleep"; // asleep | returning (start) | parked (miś nie śpi)
@@ -223,16 +253,19 @@
     const p = headPoint();
     z.x = p.x - z.w / 2;
     z.y = p.y - z.h / 2;
-    z.heading = -Math.PI / 2 - 0.2 - Math.random() * 0.8; // w górę i w lewo
-    z.speed = 26 + Math.random() * 14;
-    z.ex = Math.cos(z.heading) * 300; z.ey = Math.sin(z.heading) * 300; // wyrzut z głowy, żeby szybko zwolnić miejsce
+    // spokojnie: wyłania się znad głowy i powoli unosi (w górę, lekko w lewo)
+    z.heading = -Math.PI / 2 - 0.15 - Math.random() * 0.6;
+    z.speed = 16 + Math.random() * 10;
+    z.ex = 0; z.ey = -18;
     z.grow = 0; z.lift = 0; z.state = "fly";
     z.el.classList.remove("is-gone");
   }
 
+  const ease = (t) => t * t * (3 - 2 * t); // łagodny start i koniec
+
   // Prostokąt litery na ekranie (rosnąca „Z” jest mniejsza, skaluje się od środka)
   function box(z) {
-    const s = z.grow < 1 ? 0.25 + 0.75 * z.grow : 1;
+    const s = z.grow < 1 ? 0.3 + 0.7 * ease(z.grow) : 1;
     const w = z.w * s, h = z.h * s;
     return { x: z.x + (z.w - w) / 2, y: z.y + (z.h - h) / 2, w, h };
   }
@@ -249,11 +282,11 @@
   }
 
   function addZ() {
-    const shape = Z_IDS[Math.floor(Math.random() * Z_IDS.length)];
+    const shape = ALL_IDS[Math.floor(Math.random() * ALL_IDS.length)];
     const k = 0.55 + Math.random() * 0.4, base = zScale();
     if (!headIsFree(Z_SIZE[shape][0] * base * k, Z_SIZE[shape][1] * base * k)) return false;
     const el = document.createElement("img");
-    el.className = `zzz__z zzz__z--${shape}`;
+    el.className = "zzz__z";
     el.src = SHAPES[shape].src;
     el.alt = "";
     el.draggable = false;
@@ -316,10 +349,10 @@
     for (const z of zs) {
       if (z.state === "gone") continue;
       const rot = reduceMotion ? 0 : Math.sin(t / 1000 * z.spin + z.phase) * 7;
-      const s = z.grow < 1 ? 0.25 + 0.75 * z.grow : 1;
+      const s = z.grow < 1 ? 0.3 + 0.7 * ease(z.grow) : 1;
       z.el.style.transform =
         `translate3d(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(3)})`;
-      z.el.style.opacity = z.grow < 1 ? Math.min(1, z.grow * 2).toFixed(2) : "";
+      z.el.style.opacity = z.grow < 1 ? ease(Math.min(1, z.grow * 1.4)).toFixed(2) : "";
     }
   }
 
@@ -332,7 +365,7 @@
 
     for (const z of zs) {
       if (z.state === "gone") continue;
-      if (z.grow < 1) z.grow = Math.min(1, z.grow + dt / 1.4);
+      if (z.grow < 1) z.grow = Math.min(1, z.grow + dt / ZZZ.emergeS);
 
       if (z.state === "rising" || z.state === "parked") {
         // ulatują w górę coraz szybciej i stają pod górną krawędzią
@@ -354,8 +387,7 @@
       const vx = Math.cos(z.heading) * z.speed, vy = Math.sin(z.heading) * z.speed;
       z.x += (vx + z.ex) * dt;
       z.y += (vy + z.ey) * dt;
-      const dmp = z.grow < 1 ? Math.exp(-dt * 1.1) : damp; // świeżo wyrzucona leci dalej
-      z.ex *= dmp; z.ey *= dmp;
+      z.ex *= damp; z.ey *= damp;
 
       // odbicie od krawędzi ekranu
       if (z.x < 0) { z.x = 0; z.heading = Math.PI - z.heading; z.ex = Math.abs(z.ex); }
@@ -424,35 +456,16 @@
     nextSpawnAt = performance.now() + (returnQueue.length ? ZZZ.returnGapMs : ZZZ.firstSpawnMs);
   }
 
-  // Dotyk: „Z” uciekają spod palca i wracają na swój tor
-  function pushFrom(px, py) {
-    if (reduceMotion) return;
-    for (const z of zs) {
-      if (z.state === "gone") continue;
-      const cx = z.x + z.w / 2, cy = z.y + z.h / 2;
-      const dx = cx - px, dy = cy - py;
-      const d = Math.hypot(dx, dy) || 1;
-      const R = Math.max(z.w, z.h) / 2 + 70;
-      if (d < R) {
-        const f = 700 * (1 - d / R) + 120;
-        z.ex += (dx / d) * f * 0.35;
-        z.ey += (dy / d) * f * 0.35;
-        const e = Math.hypot(z.ex, z.ey), MAX = 900;
-        if (e > MAX) { z.ex *= MAX / e; z.ey *= MAX / e; }
-      }
-    }
-  }
-
-  const onTouch = (e) => { for (const t of e.changedTouches) pushFrom(t.clientX, t.clientY); };
-  document.addEventListener("touchstart", onTouch, { passive: true });
-  document.addEventListener("touchmove", onTouch, { passive: true });
+  // „Z” nie reagują na palec ani mysz: nie da się ich złapać, przeciągnąć ani
+  // odepchnąć (Radek 21.12). Warstwy mają pointer-events: none w CSS.
 
   window.nanulakZzz = { list: zs, box }; // podgląd do testów w konsoli
 
   // Kolory do podświetlania tekstu: „Z” widoczne na ekranie
   function zzzColors() {
     const alive = zs.filter((z) => z.state !== "gone");
-    return alive.length ? alive.map((z) => z.color) : lastColors;
+    const ok = alive.map((z) => z.color).filter((c) => !NO_TINT.has(c));
+    return ok.length ? ok : lastColors;
   }
 
 
@@ -704,18 +717,34 @@
     });
   }
 
-  // Klawiatura: focus = to samo co hover (+ ramka z CSS)
+  // Klawiatura: focus = to samo co hover (+ ramka z CSS). Tylko gdy focus przyszedł
+  // z klawiatury: Safari na iOS daje linkowi focus (czasem też :focus-visible) po
+  // tapnięciu albo przytrzymaniu, a blur już nie przychodzi, więc miś nie zasypiał.
+  let lastInput = "mouse";
+  document.addEventListener("keydown", () => { lastInput = "key"; }, true);
+  document.addEventListener("pointerdown", (e) => { lastInput = e.pointerType; }, true);
   for (const el of tintEls) {
     if (!el.matches("a")) continue;
-    el.addEventListener("focus", () => { if (el.matches(":focus-visible")) { wake(); tint(el); } });
+    el.addEventListener("focus", () => {
+      if (lastInput !== "key" || !el.matches(":focus-visible")) return;
+      wake(); tint(el);
+    });
     el.addEventListener("blur", () => { untint(el); sleepSoon(); });
   }
 
-  // Dotyk: tap w misia budzi go na ok. 3 s; tap w link barwi go na chwilę
+  // Dotyk: tap (także przytrzymanie) w misia budzi go na ok. 3 s; tap w link barwi
+  // go na chwilę. Przy dotyku miś zawsze ma licznik do snu, więc nie zostaje obudzony.
   bearBody.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     wake(3000);
   });
+  // przytrzymanie palca kończy się w iOS menu kontekstowym albo pointercancel:
+  // liczymy 3 s od puszczenia
+  for (const type of ["pointerup", "pointercancel"]) {
+    document.addEventListener(type, (e) => {
+      if (e.pointerType !== "mouse" && bearEl.dataset.state === "awake") wake(3000);
+    });
+  }
   for (const el of tintEls) {
     if (!el.matches("a")) continue;
     el.addEventListener("pointerdown", (e) => {
