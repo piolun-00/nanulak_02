@@ -339,6 +339,19 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
     left: calc(100% - min(var(--bear-visible), 605 * var(--uu)));
   }
 }
+/* Mobile: stopka to osobny wiersz pod Facebookiem, oddzielony linią jak pozostałe (Radek 21.12) */
+@media (max-width: 599.98px) {
+  .info__row--links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--row-pad);
+  }
+  .info__copyright {
+    align-self: stretch;
+    padding-top: var(--row-gap);
+    border-top: 1px solid var(--color-line);
+  }
+}
 @media (max-aspect-ratio: 1/1) and (max-width: 599.98px) {
   :root {
     /* 16 px od ok. 780 px wysokości, w dół do 13 px (iPhone SE w Safari ma ~550) */
