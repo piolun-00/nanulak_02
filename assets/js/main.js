@@ -90,7 +90,7 @@
   // Zachowanie (Radek 21.12):
   // - „Z” krążą po ekranie (łagodnie skręcają) i odbijają się od krawędzi,
   // - „Z” pojawiają się pojedynczo, jedna po drugiej, i wylatują znad głowy misia
-  //   (także na starcie strony); im dłużej miś śpi, tym jest ich więcej (do ZZZ.max),
+  //   (także na starcie strony); im dłużej miś śpi, tym jest ich więcej (do limitu z zzzCounts),
   // - nowa „Z” wylatuje dopiero, gdy miejsce nad głową jest wolne (nie nachodzą na siebie),
   // - „Z” odbijają się od siebie (zderzenia prostokątów liter),
   // - gdy miś się budzi, wszystkie ulatują w górę i zatrzymują się przy górnej
@@ -101,7 +101,7 @@
     collide: true,        // „Z” odbijają się od siebie
     topGap: 8,            // odstęp zaparkowanych „Z” od górnej krawędzi (px)
     accumulate: true,     // z czasem przybywa „Z” (false: zawsze 4 z makiety)
-    max: 18,              // najwięcej „Z” naraz
+    // ile „Z” na start (8–14) i najwięcej naraz (14–25) liczy zzzCounts() z wielkości ekranu
     firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu (po starcie strony)
     afterWakeMs: 400,     // po ponownym zaśnięciu pierwsza „Z” wychodzi szybko (Radek 21.12)
     spawnEveryMs: 5000,   // potem co tyle ms
@@ -266,7 +266,7 @@
 
   // Prostokąt litery na ekranie (rosnąca „Z” jest mniejsza, skaluje się od środka)
   function box(z) {
-    const s = z.grow < 1 ? 0.3 + 0.7 * ease(z.grow) : 1;
+    const s = z.grow < 1 ? 0.3 + 0.7 * ease(Math.max(0, z.grow)) : 1;
     const w = z.w * s, h = z.h * s;
     return { x: z.x + (z.w - w) / 2, y: z.y + (z.h - h) / 2, w, h };
   }
@@ -307,6 +307,13 @@
     const k = 0.6 + Math.random() * 0.4, base = zScale();
     const spot = headSpot(Z_SIZE[shape][0] * base * k, Z_SIZE[shape][1] * base * k);
     if (!spot) return false;
+    const z = createZ(shape, k, base);
+    spawnFromHead(z, spot);
+    return true;
+  }
+
+  // Nowa „Z” w DOM (jeszcze bez pozycji)
+  function createZ(shape, k, base) {
     const el = document.createElement("img");
     el.className = "zzz__z";
     el.src = SHAPES[shape].src;
@@ -319,9 +326,44 @@
     z.original = false;
     z.k = k;
     sizeZ(z, base);
-    spawnFromHead(z, spot);
     zs.push(z);
-    return true;
+    return z;
+  }
+
+  // Ile „Z” na start i najwięcej naraz: zależnie od powierzchni ekranu
+  // (Radek 21.12: od początku ok. 10–15 na desktopie, na telefonie mniej)
+  function zzzCounts() {
+    const area = window.innerWidth * window.innerHeight;
+    const start = Math.round(Math.min(14, Math.max(8, area / 90000)));
+    const max = Math.round(Math.min(25, Math.max(14, area / 50000)));
+    return { start, max };
+  }
+
+  // Start strony: od razu „masa Z” rozłożonych po ekranie bez nakładania;
+  // wyłaniają się na miejscu po kolei w ciągu ok. 1,5 s
+  function scatterStart() {
+    const W = window.innerWidth, H = window.innerHeight, base = zScale(), M = 14;
+    const { start } = zzzCounts();
+    for (let i = 0; i < start; i++) {
+      const shape = pickShape();
+      const k = 0.6 + Math.random() * 0.4;
+      const w = Z_SIZE[shape][0] * base * k, h = Z_SIZE[shape][1] * base * k;
+      let spot = null;
+      for (let tries = 0; tries < 60 && !spot; tries++) {
+        const x = Math.random() * Math.max(1, W - w), y = Math.random() * Math.max(1, H - h);
+        const free = !zs.some((z) => {
+          if (z.state === "gone") return false;
+          return x - M < z.x + z.w && z.x < x + w + M && y - M < z.y + z.h && z.y < y + h + M;
+        });
+        if (free) spot = { x, y };
+      }
+      if (!spot) continue;
+      const z = createZ(shape, k, base);
+      z.x = spot.x; z.y = spot.y; z.state = "fly";
+      z.grow = -i * 0.12; // ujemne = czeka na swoją kolej
+      z.emerge = 1.2;     // na starcie pojawiają się szybciej niż znad głowy
+      z.el.classList.remove("is-gone");
+    }
   }
 
   // Zderzenia: rozsuwamy nachodzące prostokąty wzdłuż krótszego nakładania
@@ -371,10 +413,10 @@
     for (const z of zs) {
       if (z.state === "gone") continue;
       const rot = reduceMotion ? 0 : Math.sin(t / 1000 * z.spin + z.phase) * 7;
-      const s = z.grow < 1 ? 0.3 + 0.7 * ease(z.grow) : 1;
+      const s = z.grow < 1 ? 0.3 + 0.7 * ease(Math.max(0, z.grow)) : 1;
       z.el.style.transform =
         `translate3d(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(3)})`;
-      z.el.style.opacity = z.grow < 1 ? ease(Math.min(1, z.grow * 1.4)).toFixed(2) : "";
+      z.el.style.opacity = z.grow < 1 ? ease(Math.min(1, Math.max(0, z.grow) * 1.4)).toFixed(2) : "";
     }
   }
 
@@ -387,7 +429,7 @@
 
     for (const z of zs) {
       if (z.state === "gone") continue;
-      if (z.grow < 1) z.grow = Math.min(1, z.grow + dt / ZZZ.emergeS);
+      if (z.grow < 1) z.grow = Math.min(1, z.grow + dt / (z.grow < 0 ? 0.6 : z.emerge || ZZZ.emergeS));
 
       if (z.state === "rising" || z.state === "parked") {
         // ulatują w górę coraz szybciej i stają pod górną krawędzią
@@ -434,7 +476,7 @@
       const n = zs.filter((z) => z.state !== "gone").length;
       // na starcie (mniej niż ZZZ.startCount) „Z” wychodzą gęściej, potem spokojnym rytmem
       const gap = n < ZZZ.startCount ? ZZZ.returnGapMs : ZZZ.spawnEveryMs * (0.8 + Math.random() * 0.4);
-      if (n >= ZZZ.max) nextSpawnAt = t + ZZZ.spawnEveryMs;
+      if (n >= zzzCounts().max) nextSpawnAt = t + ZZZ.spawnEveryMs;
       else if (addZ()) nextSpawnAt = t + gap;
       else nextSpawnAt = t + 250;
     }
@@ -785,8 +827,9 @@
     // losowane z całej puli (4 z makiety + 13 nowych). 4 „Z” z makiety w HTML
     // zostają tylko dla wersji z ograniczonym ruchem (stoją jak w Figmie).
     for (const z of zs) { z.state = "gone"; z.el.classList.add("is-gone"); }
+    scatterStart();
     zzzMode = "asleep";
-    nextSpawnAt = performance.now() + ZZZ.firstDelayMs;
+    nextSpawnAt = performance.now() + ZZZ.firstSpawnMs;
   }
   root.classList.add("is-ready");
   startMotion();

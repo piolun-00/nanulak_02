@@ -48,7 +48,7 @@ og-image.png             podgląd do udostępniania (1200 × 630)
   dopiero, gdy nad głową jest wolne miejsce. „Z” odbijają się od siebie, więc nie nachodzą
   na siebie. Gdy miś się budzi, wszystkie ulatują w górę i stają przy górnej krawędzi
   (w całości widoczne, w razie potrzeby w kilku rzędach); gdy zaśnie, znów krążą.
-  Wyłaniają się spokojnie (ok. 2,8 s rosną i nabierają krycia), losowane z 4 kształtów makiety
+  Na starcie od razu 8–14 „Z” (zależnie od ekranu) rozsianych bez nakładania; potem dochodzą znad głowy, najwyżej 14–25. Wyłaniają się spokojnie (ok. 2,8 s rosną i nabierają krycia), losowane z 4 kształtów makiety
   i 13 nowych (Figma, sekcja z-tki 1647:4053; szary nie barwi linków). Nie da się ich złapać,
   przeciągnąć ani odepchnąć. Przełączniki i liczby: obiekt `ZZZ` w `main.js`.
 - **Miś** domyślnie śpi i oddycha. Mysz: hover na misiu albo na dowolnym tekście go budzi
