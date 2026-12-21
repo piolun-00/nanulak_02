@@ -105,7 +105,8 @@
     firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu (po starcie strony)
     afterWakeMs: 400,     // po ponownym zaśnięciu pierwsza „Z” wychodzi szybko (Radek 21.12)
     spawnEveryMs: 5000,   // potem co tyle ms
-    returnGapMs: 2400,    // odstęp między kolejnymi „Z” z makiety na starcie
+    returnGapMs: 2000,    // odstęp między kolejnymi „Z” na starcie strony
+    startCount: 4,        // tyle „Z” wychodzi na starcie w krótszych odstępach
     emergeS: 2.8,         // tyle sekund „Z” łagodnie wyłania się (rośnie i nabiera krycia)
     firstDelayMs: 700,    // pierwsza „Z” po wejściu na stronę
   };
@@ -250,8 +251,7 @@
     return { x: r.left + r.width / 2 - 20 * u, y: r.top - 190 * u };
   }
 
-  function spawnFromHead(z) {
-    const p = headPoint();
+  function spawnFromHead(z, p = headPoint()) {
     z.x = p.x - z.w / 2;
     z.y = p.y - z.h / 2;
     // spokojnie: wyłania się znad głowy i powoli unosi (w górę, lekko w lewo)
@@ -272,20 +272,41 @@
   }
 
   // Czy nad głową misia jest miejsce na nową „Z” o rozmiarze w × h
-  function headIsFree(w, h) {
-    const p = headPoint(), M = 12;
-    const a = { x: p.x - w / 2 - M, y: p.y - h / 2 - M, w: w + 2 * M, h: h + 2 * M };
-    return !zs.some((z) => {
-      if (z.state === "gone") return false;
-      const b = box(z);
-      return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-    });
+  // Wolne miejsce nad głową misia na „Z” o rozmiarze w × h: najpierw prosto nad
+  // głową, potem kilka miejsc obok (w lewo, wyżej, w prawo). null = brak miejsca.
+  function headSpot(w, h) {
+    const c = headPoint(), M = 10, W = window.innerWidth;
+    const tries = [[0, 0], [-0.7, -0.2], [0.6, -0.35], [-0.2, -0.75], [-1.3, 0.1], [1.1, 0.1], [-0.9, -0.9]];
+    for (const [dx, dy] of tries) {
+      const p = { x: c.x + dx * w, y: c.y + dy * h };
+      const a = { x: p.x - w / 2 - M, y: p.y - h / 2 - M, w: w + 2 * M, h: h + 2 * M };
+      if (a.x < 0 || a.x + a.w > W || a.y < 0) continue;
+      const busy = zs.some((z) => {
+        if (z.state === "gone") return false;
+        const b = box(z);
+        return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      });
+      if (!busy) return p;
+    }
+    return null;
+  }
+  const headIsFree = (w, h) => !!headSpot(w, h);
+
+  // Losowanie kształtu: bez powtórki ostatniego i najchętniej taki, którego nie ma na ekranie
+  let lastShape = "";
+  function pickShape() {
+    const visible = new Set(zs.filter((z) => z.state !== "gone").map((z) => z.shape));
+    let pool = ALL_IDS.filter((id) => id !== lastShape && !visible.has(id));
+    if (!pool.length) pool = ALL_IDS.filter((id) => id !== lastShape);
+    lastShape = pool[Math.floor(Math.random() * pool.length)];
+    return lastShape;
   }
 
   function addZ() {
-    const shape = ALL_IDS[Math.floor(Math.random() * ALL_IDS.length)];
-    const k = 0.55 + Math.random() * 0.4, base = zScale();
-    if (!headIsFree(Z_SIZE[shape][0] * base * k, Z_SIZE[shape][1] * base * k)) return false;
+    const shape = pickShape();
+    const k = 0.6 + Math.random() * 0.4, base = zScale();
+    const spot = headSpot(Z_SIZE[shape][0] * base * k, Z_SIZE[shape][1] * base * k);
+    if (!spot) return false;
     const el = document.createElement("img");
     el.className = "zzz__z";
     el.src = SHAPES[shape].src;
@@ -298,7 +319,7 @@
     z.original = false;
     z.k = k;
     sizeZ(z, base);
-    spawnFromHead(z);
+    spawnFromHead(z, spot);
     zs.push(z);
     return true;
   }
@@ -411,8 +432,10 @@
       } else nextSpawnAt = t + 250;
     } else if (zzzMode === "asleep" && ZZZ.accumulate && t >= nextSpawnAt) {
       const n = zs.filter((z) => z.state !== "gone").length;
+      // na starcie (mniej niż ZZZ.startCount) „Z” wychodzą gęściej, potem spokojnym rytmem
+      const gap = n < ZZZ.startCount ? ZZZ.returnGapMs : ZZZ.spawnEveryMs * (0.8 + Math.random() * 0.4);
       if (n >= ZZZ.max) nextSpawnAt = t + ZZZ.spawnEveryMs;
-      else if (addZ()) nextSpawnAt = t + ZZZ.spawnEveryMs * (0.8 + Math.random() * 0.4);
+      else if (addZ()) nextSpawnAt = t + gap;
       else nextSpawnAt = t + 250;
     }
 
@@ -758,10 +781,11 @@
   /* --- Start -------------------------------------------------------------- */
   placeAll(true);
   if (!reduceMotion) {
-    // na starcie ekran jest pusty, „Z” wylatują znad głowy jedna po drugiej
+    // na starcie ekran jest pusty, „Z” wylatują znad głowy jedna po drugiej,
+    // losowane z całej puli (4 z makiety + 13 nowych). 4 „Z” z makiety w HTML
+    // zostają tylko dla wersji z ograniczonym ruchem (stoją jak w Figmie).
     for (const z of zs) { z.state = "gone"; z.el.classList.add("is-gone"); }
-    returnQueue = zs.slice().sort(() => Math.random() - 0.5);
-    zzzMode = "returning";
+    zzzMode = "asleep";
     nextSpawnAt = performance.now() + ZZZ.firstDelayMs;
   }
   root.classList.add("is-ready");
