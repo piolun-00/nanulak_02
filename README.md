@@ -61,7 +61,7 @@ og-image.png             podgląd do udostępniania (1200 × 630)
 - **Wielkość tekstu** na poziomie: 14 px przy 1194, 16 px przy 1440, 18 px przy 1920,
   od 2560 co najmniej 21 px (płynnie). Tytuł i cały blok kontaktów skalują się razem z tekstem.
 - **Status** otwarte/zamknięte liczony w czasie Warszawy (pon.–pt. 7:00–17:30), z polskimi świętami.
-  Stopka „Nanulak © 2026” w ostatnim wierszu, po prawej od Facebooka (bez hovera); na mobile osobny wiersz z linią.
+  Stopka „Nanulak © 2026” w ostatnim wierszu, w prawej kolumnie (linia telefonów i maila), w wierszu z Facebookiem (bez hovera); na mobile osobny wiersz z linią.
 - **Ograniczony ruch** (`prefers-reduced-motion`): „Z” stoją, miś nie oddycha i nie rusza uchem, kolor na hover zostaje.
 
 ## Animacja misia

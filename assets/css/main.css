@@ -297,7 +297,8 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   .info__hours { flex: 1 1 0; min-width: 0; }
   .info__phones,
   .info__email,
-  .info__row--hours .status { flex: none; width: var(--col-right); }
+  .info__row--hours .status,
+  .info__copyright { flex: none; width: var(--col-right); } /* stopka w linii telefonów, maila, statusu */
 
   .status { gap: calc(var(--text-size) * 7 / 14); }
   .status__icon {
