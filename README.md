@@ -1,0 +1,70 @@
+# Nanulak — zaślepka, koncept 02 („Nanulak śpi”)
+
+Tymczasowa strona Publicznego Przedszkola Niesamorządowego Nanulak w Krakowie:
+śpiący kremowy miś na ciemnym tle i latające kolorowe „Z”.
+Statyczny HTML + CSS + JS, bez frameworka, bez budowania i bez bazy danych.
+Projekt: Figma „Scratchpad”, strona „Nanulak www”, sekcja 07 Geologica (1645:1462),
+zachowania wg oryginału 05a (1637:3121).
+
+Podgląd: https://piolun-00.github.io/nanulak_02/
+
+## Uruchomienie lokalne
+
+```sh
+python3 -m http.server 8080
+# http://localhost:8080
+```
+
+Ścieżki są względne (działa w katalogu głównym domeny i pod podścieżką GitHub Pages).
+Przy każdej zmianie CSS/JS podbij `?v=` w `index.html`, żeby przeglądarki nie trzymały starej wersji.
+
+## Struktura
+
+```
+index.html               jedna strona, BEM; miś (SVG) wpisany w HTML
+assets/css/main.css      tokeny, układy: mobile / pion / poziom
+assets/js/main.js        status, miś, „Z”, kolorowanie tekstu
+assets/img/zzz/          4 litery „Z” (SVG z Figmy, odchudzone svgo: 840 KB → 130 KB)
+assets/img/icons/        status otwarte / zamknięte
+assets/fonts/            Geologica 400–500 (Google Fonts, SIL OFL 1.1, patrz OFL.txt)
+og-image.png             podgląd do udostępniania (1200 × 630)
+```
+
+## Układy
+
+| Widok | Warunek | Co się dzieje |
+|---|---|---|
+| Poziom (desktop, tablet poziomo) | ≥ 1000 px, poziomo, ≥ 567 px wysokości | Miś przyklejony do prawego dolnego rogu, skala `--u` (1 px przy 1440 × 810 i 1194 × 834; rośnie do 1,6 na dużych ekranach, maleje, zanim głowa wejdzie na kontakty) |
+| Pion / wąsko (tablet pionowo) | ≥ 600 px | Tytuł 34, kontakty w dwóch kolumnach (prawa 181 px), miś nad kontaktami |
+| Mobile | < 600 px | Tytuł 26, każda informacja w osobnym wierszu, tekst 16/19 |
+
+## Zachowanie
+
+- **„Z”** latają w losowych kierunkach i odbijają się od krawędzi ekranu. Dwie są za tekstem
+  i misiem (`.zzz--back`), dwie przed nimi (`.zzz--front`, bez klikania). Na dotyku uciekają
+  spod palca i wracają na swój tor.
+- **Miś** domyślnie śpi. Mysz: hover na misiu albo na dowolnym tekście go budzi (powieka w górę,
+  oko śledzi kursor, mruga), dwie „Z” znikają; po zjechaniu zasypia. Dotyk: tap w misia budzi go na ok. 3 s.
+- **Tekst i linki** na hover / focus / tap biorą kolor jednej z aktualnie widocznych „Z”.
+  Focus z klawiatury: dodatkowo ramka 2 px, promień 4, odstęp 6/1.
+- **Status** otwarte/zamknięte liczony w czasie Warszawy (pon.–pt. 7:00–17:30), z polskimi świętami.
+- **Ograniczony ruch** (`prefers-reduced-motion`): „Z” stoją, miś nie mruga, kolor na hover zostaje.
+
+## Podmiana animacji misia
+
+Obecne budzenie to prosty placeholder ze stanów Asleep/Awake z Figmy. Docelowa animacja może:
+
+- słuchać atrybutu `data-state="asleep|awake"` na `.sleeper` albo zdarzenia `sleeper:change`
+  (`event.detail.state`),
+- zastąpić zawartość `.sleeper` własnym SVG / Lottie / wideo (kontener ma już położenie i skalę),
+- sterować misiem przez `window.nanulakBear.wake(ms)` / `.sleep()` / `.state`.
+
+Hover/tap jest wykrywany na `.sleeper__body` — nowa grafika powinna mieć element o tej klasie
+(albo trzeba przepiąć nasłuch w `main.js`, sekcja „Miś”).
+
+## Do zrobienia
+
+- Odstęp 4 px między telefonami — do potwierdzenia przez Radka.
+- Linki BIP i deklaracji dostępności dopiero w docelowej stronie.
+- Adres Map Google: wyszukiwanie po nazwie i adresie; podmienić na link do wpisu.
+- Po przeniesieniu na docelową domenę podmienić adresy w meta OG / canonical.

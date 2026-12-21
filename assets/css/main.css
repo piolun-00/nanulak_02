@@ -1,0 +1,323 @@
+/* ==========================================================================
+   Nanulak — zaślepka, koncept 02 (śpiący miś, kolorowe „Z”), Geologica
+   Figma: Scratchpad › Nanulak www › 07 Geologica (1645:1462)
+
+   Układy:
+   - mobile          < 600 px         (390 × 844 w Figmie)
+   - pion / wąsko    600–999 px albo pion (tablet pionowo 834 × 1194)
+   - poziom          ≥ 1000 px, poziomo, ≥ 567 px wysokości
+                                       (desktop 1440 × 810, tablet poziomo 1194 × 834)
+   ========================================================================== */
+
+/* --- Font: Geologica (Google Fonts, SIL OFL 1.1, hostowana lokalnie) ------ */
+@font-face {
+  font-family: "Geologica";
+  src: url("../fonts/geologica-latin-ext.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geologica";
+  src: url("../fonts/geologica-latin.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* --- Tokeny (zmienne z biblioteki „Nanulak Colors”) ---------------------- */
+:root {
+  --color-background: #212121; /* Base/Background */
+  --color-cream: #fff9ef;      /* Base/Cream */
+  --color-line: #ffffff;       /* Base/White */
+  --color-eye: #000000;
+
+  --font: "Geologica", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* mobile */
+  --pad-top: 24px;
+  --pad-x: 16px;
+  --pad-bottom: 14px;
+  --title-size: min(26px, (100vw - 32px) / 13.6); /* 26 px mieści się w 358 */
+  --text-size: 16px;
+  --text-leading: 19px;
+  --row-gap: 8px;
+
+  /* miś w pionie: 807 px przy 390, 1227 px przy 834 (skala 0,5 → 0,76);
+     widoczna część głowy: 260 px przy 390, 508 px przy 834 */
+  --bear-w: clamp(700px, 807px + (100vw - 390px) * 0.9419, 1614px);
+  --bear-visible: clamp(230px, 260px + (100vw - 390px) * 0.559, 640px);
+  --bear-gap: 24px; /* od dołu misia do kontaktów */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--color-background);
+  color: var(--color-cream);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-weight: 400;
+  font-size: var(--text-size);
+  line-height: var(--text-leading);
+  font-variation-settings: "CRSV" 0, "SHRP" 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+p, h1, address { margin: 0; font: inherit; font-style: normal; }
+
+/* --- Strona --------------------------------------------------------------- */
+.placeholder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding:
+    calc(var(--pad-top) + env(safe-area-inset-top))
+    calc(var(--pad-x) + env(safe-area-inset-right))
+    calc(var(--pad-bottom) + env(safe-area-inset-bottom))
+    calc(var(--pad-x) + env(safe-area-inset-left));
+  overflow: hidden;
+  overflow: clip;
+}
+
+.placeholder__title {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  font-size: var(--title-size);
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* --- Scena: miś ----------------------------------------------------------- */
+.scene {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  margin-inline: calc(-1 * var(--pad-x));
+  min-height: calc(var(--bear-w) * 0.3488 + var(--bear-gap) + 24px);
+  pointer-events: none;
+}
+
+.scene__bear {
+  position: absolute;
+  bottom: var(--bear-gap);
+  left: calc(100% - var(--bear-visible));
+  width: var(--bear-w);
+}
+
+.sleeper__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sleeper__body {
+  fill: var(--color-cream);
+  pointer-events: visiblePainted; /* hover / tap tylko na kształcie misia */
+  cursor: default;
+}
+
+.sleeper__eye { fill: var(--color-eye); }
+.sleeper__eye-wrap { transition: transform 120ms linear; }
+
+.sleeper__lid {
+  fill: var(--color-cream);
+  transition: transform 380ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+/* Awake: powieka w górę o 14 jednostek (komponent sleeper, State=Awake) */
+.sleeper[data-state="awake"] .sleeper__lid { transform: translateY(-14px); }
+.sleeper.is-blinking .sleeper__lid { transform: none; transition-duration: 90ms; }
+
+/* --- „Z” ------------------------------------------------------------------ */
+.zzz {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden; /* do pierwszego ułożenia w JS */
+}
+.zzz--back { z-index: 0; }
+.zzz--front { z-index: 3; }
+.is-ready .zzz { visibility: visible; }
+
+.zzz__z {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  transition: opacity 450ms ease;
+}
+.zzz__z.is-hidden { opacity: 0; }
+
+/* --- Kontakt -------------------------------------------------------------- */
+.info {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  width: 100%;
+}
+
+/* mobile: każda informacja w osobnym wierszu z kreską */
+.info__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+.info__name,
+.info__phones,
+.info__address,
+.info__email,
+.info__row--hours {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--color-line);
+}
+.info__row--hours { gap: 0; }
+
+.info__phones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px; /* odstęp między telefonami (do potwierdzenia przez Radka) */
+}
+
+.info__email { display: flex; }
+.info__row--links { flex-direction: row; }
+
+/* --- Link (komponent link--geologica) ------------------------------------ */
+.link {
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 4px;
+  outline: none;
+}
+.link::after {
+  /* ramka focusu: 2 px Base/Cream, promień 4, odstęp 6 w poziomie i 1 w pionie */
+  content: "";
+  position: absolute;
+  inset: -3px -8px;
+  border: 2px solid var(--color-cream);
+  border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+.link:focus-visible::after { opacity: 1; }
+
+.info__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.info__link-icon { flex: none; display: block; }
+
+/* Kolor jednego z widocznych „Z” (ustawia JS na hover / focus / tap) */
+[data-tint] { transition: color 160ms ease; }
+[data-tint].is-tinted { color: var(--tint, var(--color-cream)); }
+
+/* --- Status --------------------------------------------------------------- */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.status__icon {
+  flex: none;
+  width: 10px;
+  height: 8px;
+  background: url("../img/icons/status-open.svg") no-repeat -0.94px -1.12px / 12.39px 10.21px;
+}
+.status--closed .status__icon { background-image: url("../img/icons/status-closed.svg"); }
+
+/* ==========================================================================
+   Pion / wąsko (tablet pionowo 834 × 1194)
+   ========================================================================== */
+@media (min-width: 600px) {
+  :root {
+    --pad-top: 32px;
+    --pad-bottom: 20px;
+    --title-size: 34px;
+    --text-size: 14px;
+    --text-leading: 16px;
+    --row-gap: 13px;
+    --bear-gap: 18px;
+  }
+
+  .info__row {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 12px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .info__row > * { padding-bottom: 0; border-bottom: 0; }
+  .info__row--hours { align-items: center; }
+  .info__row--links { padding-bottom: 0; border-bottom: 0; align-items: center; }
+
+  .info__name,
+  .info__address,
+  .info__hours { flex: 1 1 0; min-width: 0; }
+  .info__phones,
+  .info__email,
+  .info__row--hours .status { flex: none; width: 181px; }
+}
+
+/* ==========================================================================
+   Poziom (desktop 1440 × 810, tablet poziomo 1194 × 834)
+   Miś i „Z” przyklejone do prawego dolnego rogu; 1 jednostka makiety = --u.
+   --u = 1 px przy 1440 × 810 i 1194 × 834, rośnie na dużych ekranach,
+   maleje, gdy głowa misia zaczęłaby wchodzić na kontakty (533 + 16 + 24).
+   ========================================================================== */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 567px) {
+  :root {
+    --u: min(100svh / 810, (100vw - 573px) / 609, 1.6px);
+  }
+
+  .placeholder {
+    height: 100vh;
+    height: 100svh;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    min-height: 0;
+  }
+
+  .scene__bear {
+    bottom: 20px;
+    left: calc(100% - 609 * var(--u));
+    width: calc(1614 * var(--u));
+  }
+
+  .info { width: 533px; }
+}
+
+/* --- Ograniczony ruch ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sleeper__lid { transition-duration: 1ms; }
+  .sleeper__eye-wrap { transition: none; }
+  .zzz__z { transition-duration: 200ms; }
+}
