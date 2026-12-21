@@ -77,7 +77,7 @@ Resting (oddech, pętla 4,2 s) → hover/tap → Wake up (ucho + powieka, 2,5 s)
 - Każda animacja kończy się tam, gdzie zaczyna następna (powieka zamknięta ↔ otwarta), więc nie ma skoków.
 - Szybkie najechanie i zjechanie: miś najpierw otwiera oko, dopiero potem zasypia.
   Najechanie w trakcie zasypiania wraca do „obudzony” od bieżącej pozycji powieki.
-- „Z” ulatują pod górną krawędź na początku budzenia i ruszają w kółko, gdy oko się zamknie.
+- „Z” ulatują pod górną krawędź na początku budzenia i ruszają w kółko, gdy powieka prawie opadnie (ok. 2,9 s zasypiania); 0,4 s później znad głowy wychodzi pierwsza nowa „Z”.
 - Klatki ciała (oddech b00–b24, ucho u1–u16 / d1–d16) są w `assets/js/bear-frames.js`
   (ścieżki z Figmy, odchudzone svgo), czasy klatek i krzywe powieki w `main.js`, sekcja „Miś”.
 - Ograniczony ruch: bez oddechu, ucha i przeciągania się; powieka przeskakuje od razu.

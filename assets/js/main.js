@@ -102,7 +102,8 @@
     topGap: 8,            // odstęp zaparkowanych „Z” od górnej krawędzi (px)
     accumulate: true,     // z czasem przybywa „Z” (false: zawsze 4 z makiety)
     max: 18,              // najwięcej „Z” naraz
-    firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu
+    firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu (po starcie strony)
+    afterWakeMs: 400,     // po ponownym zaśnięciu pierwsza „Z” wychodzi szybko (Radek 21.12)
     spawnEveryMs: 5000,   // potem co tyle ms
     returnGapMs: 2400,    // odstęp między kolejnymi „Z” z makiety na starcie
     emergeS: 2.8,         // tyle sekund „Z” łagodnie wyłania się (rośnie i nabiera krycia)
@@ -453,7 +454,7 @@
       z.ey = 50 + Math.random() * 40;
     }
     zzzMode = returnQueue.length ? "returning" : modeBeforeWake === "returning" ? "asleep" : modeBeforeWake;
-    nextSpawnAt = performance.now() + (returnQueue.length ? ZZZ.returnGapMs : ZZZ.firstSpawnMs);
+    nextSpawnAt = performance.now() + ZZZ.afterWakeMs;
   }
 
   // „Z” nie reagują na palec ani mysz: nie da się ich złapać, przeciągnąć ani
@@ -544,7 +545,7 @@
   const FALL_SCALE = [[0, 1], [6, 1, "io"], [34, 1.045], [39, 1.045, "io"], [74, 0.992, "io"], [90, 1], [100, 1]];
   const FALL_Y = [[0, 0], [6, 0, "io"], [34, -12.165], [39, -12.165, "io"], [74, 2.163, "io"], [90, 0], [100, 0]];
   const FALL_LID = [[0, 0], [10, 0, "io"], [30, 2.925, "io"], [39, 1.3, "io"], [58, 4.55, "io"], [63, 3.9, "io"], [80, 6.5], [100, 6.5]];
-  const FALL_ZZZ_BACK = 80; // „Z” wracają, gdy oko się zamknie
+  const FALL_ZZZ_BACK = 58; // „Z” ruszają, gdy powieka prawie opadnie (ok. 2,9 s zasypiania)
 
   // 3 · Resting (4,2 s, pętla) — oddech
   const REST_MS = 4200;
