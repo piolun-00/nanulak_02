@@ -24,6 +24,7 @@ Przy każdej zmianie CSS/JS podbij `?v=` w `index.html`, żeby przeglądarki nie
 index.html               jedna strona, BEM; miś (SVG) wpisany w HTML
 assets/css/main.css      tokeny, układy: mobile / pion / poziom
 assets/js/main.js        status, miś, „Z”, kolorowanie tekstu
+assets/js/bear-frames.js klatki animacji misia (oddech, ucho)
 assets/img/zzz/          4 litery „Z” (SVG z Figmy, odchudzone svgo: 840 KB → 130 KB)
 assets/img/icons/        status otwarte / zamknięte
 assets/fonts/            Geologica 400–500 (Google Fonts, SIL OFL 1.1, patrz OFL.txt)
@@ -43,24 +44,34 @@ og-image.png             podgląd do udostępniania (1200 × 630)
 - **„Z”** latają w losowych kierunkach i odbijają się od krawędzi ekranu. Dwie są za tekstem
   i misiem (`.zzz--back`), dwie przed nimi (`.zzz--front`, bez klikania). Na dotyku uciekają
   spod palca i wracają na swój tor.
-- **Miś** domyślnie śpi. Mysz: hover na misiu albo na dowolnym tekście go budzi (powieka w górę,
-  oko śledzi kursor, mruga), dwie „Z” znikają; po zjechaniu zasypia. Dotyk: tap w misia budzi go na ok. 3 s.
+- **Miś** domyślnie śpi i oddycha. Mysz: hover na misiu albo na dowolnym tekście go budzi
+  (ucho drga, powieka się unosi, oko śledzi kursor), dwie „Z” znikają; po zjechaniu zasypia.
+  Dotyk: tap w misia budzi go na ok. 3 s, oko patrzy na miejsce dotyku. Szczegóły niżej.
 - **Tekst i linki** na hover / focus / tap biorą kolor jednej z aktualnie widocznych „Z”.
   Focus z klawiatury: dodatkowo ramka 2 px, promień 4, odstęp 6/1.
 - **Status** otwarte/zamknięte liczony w czasie Warszawy (pon.–pt. 7:00–17:30), z polskimi świętami.
-- **Ograniczony ruch** (`prefers-reduced-motion`): „Z” stoją, miś nie mruga, kolor na hover zostaje.
+- **Ograniczony ruch** (`prefers-reduced-motion`): „Z” stoją, miś nie oddycha i nie rusza uchem, kolor na hover zostaje.
 
-## Podmiana animacji misia
+## Animacja misia
 
-Obecne budzenie to prosty placeholder ze stanów Asleep/Awake z Figmy. Docelowa animacja może:
+Trzy animacje Radka z Figmy (Animacje, 1647:4025) spięte w jeden ciąg (decyzja Radka 21.12):
 
-- słuchać atrybutu `data-state="asleep|awake"` na `.sleeper` albo zdarzenia `sleeper:change`
-  (`event.detail.state`),
-- zastąpić zawartość `.sleeper` własnym SVG / Lottie / wideo (kontener ma już położenie i skalę),
-- sterować misiem przez `window.nanulakBear.wake(ms)` / `.sleep()` / `.state`.
+```
+Resting (oddech, pętla 4,2 s) → hover/tap → Wake up (ucho + powieka, 2,5 s)
+  → obudzony: oko śledzi kursor (dotyk: ostatnie miejsce dotyku)
+  → zjazd kursora / 3 s po tapnięciu → Fall asleep (przeciąganie się, 5 s) → Resting
+```
 
-Hover/tap jest wykrywany na `.sleeper__body` — nowa grafika powinna mieć element o tej klasie
-(albo trzeba przepiąć nasłuch w `main.js`, sekcja „Miś”).
+- Każda animacja kończy się tam, gdzie zaczyna następna (powieka zamknięta ↔ otwarta), więc nie ma skoków.
+- Szybkie najechanie i zjechanie: miś najpierw otwiera oko, dopiero potem zasypia.
+  Najechanie w trakcie zasypiania wraca do „obudzony” od bieżącej pozycji powieki.
+- Dwie „Z” znikają na początku budzenia i wracają, gdy oko się zamknie.
+- Klatki ciała (oddech b00–b24, ucho u1–u16 / d1–d16) są w `assets/js/bear-frames.js`
+  (ścieżki z Figmy, odchudzone svgo), czasy klatek i krzywe powieki w `main.js`, sekcja „Miś”.
+- Ograniczony ruch: bez oddechu, ucha i przeciągania się; powieka przeskakuje od razu.
+- Na zewnątrz: `data-state="asleep|awake"`, `data-phase` i zdarzenie `sleeper:change` na `.sleeper`,
+  `window.nanulakBear.wake(ms)` / `.sleep()` / `.state` / `.phase`.
+- Klatki kończą się na 609 jednostkach szerokości, dlatego widać najwyżej 605–608 jednostek misia.
 
 ## Do zrobienia
 

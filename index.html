@@ -36,8 +36,9 @@
 
   <link rel="preload" href="assets/fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/geologica-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/main.css?v=202612211300">
-  <script src="assets/js/main.js?v=202612211300" defer></script>
+  <link rel="stylesheet" href="assets/css/main.css?v=202612211330">
+  <script src="assets/js/bear-frames.js?v=202612211330" defer></script>
+  <script src="assets/js/main.js?v=202612211330" defer></script>
 </head>
 <body>
   <div class="placeholder">
@@ -52,15 +53,16 @@
     <h1 class="placeholder__title" data-tint>Nanulak śpi a my pracujemy <br>nad nową stroną…</h1>
 
     <div class="scene">
-      <!-- Miś. Stan w data-state (asleep / awake), więc podmiana na docelową
-           animację Radka może słuchać tylko tego atrybutu (patrz main.js, sekcja „Miś”). -->
+      <!-- Miś: animacje Radka z Figmy (Animacje, 1647:4025) spięte w jeden ciąg:
+           sen z oddechem → budzenie → obudzony (oko śledzi kursor) → zasypianie.
+           Klatki ciała w assets/js/bear-frames.js, sterowanie w main.js (sekcja „Miś”). -->
       <div class="scene__bear sleeper" data-state="asleep" aria-hidden="true">
-        <svg class="sleeper__svg" viewBox="0 0 1614 563" width="1614" height="563" focusable="false">
-          <path class="sleeper__body" d="M556.116 53.6359C620.458 4.06516 704.895 -12.3465 783.505 9.4395L911.549 44.9258C913.649 45.508 915.852 45.6293 918.004 45.2813L1173.74 3.92293C1320.06 -19.7394 1458.88 75.7959 1486.79 219.368L1535.56 470.207C1536.63 475.76 1540.72 480.246 1546.15 481.837L1589.54 494.553C1604.05 498.805 1614 511.954 1614 526.878V529.277C1614 547.902 1598.69 562.999 1579.8 563H1537.81C1537.77 563 1537.73 562.973 1537.72 562.932C1537.71 562.892 1537.67 562.865 1537.63 562.865H403.959C403.958 562.865 403.957 562.866 403.957 562.867C403.957 562.869 403.955 562.87 403.954 562.87L31.2216 562.867C24.8049 562.867 19.0864 558.819 16.954 552.767L0.948201 507.341C-1.53072 500.305 0.966235 492.498 7.09048 488.137L151.895 385.032C152.008 384.951 152.165 385.032 152.165 385.171C152.165 385.364 152.436 385.409 152.5 385.227C164.071 352.44 184.71 323.838 211.459 302.345C217.145 297.776 219.334 289.976 216.31 283.337L204.641 257.718C197.452 241.935 203.545 223.348 218.742 214.697L219.976 213.997C234.781 205.57 253.622 209.213 264.102 222.529L282.319 245.675C287.449 252.192 296.869 253.364 303.439 248.303L556.116 53.6359Z"/>
-          <g class="sleeper__eye-wrap">
-            <circle class="sleeper__eye" cx="197" cy="405" r="8"/>
+        <svg class="sleeper__svg" viewBox="0 -26 609 566.68" width="609" height="567" focusable="false">
+          <g class="sleeper__rig">
+            <path class="sleeper__body" d="M609 540.7H31.2A15 15 0 0 1 17 530.6L1 485c-2.5-7 0-14.8 6-19.2L152 363h.3q0 .4.3.1a186 186 0 0 1 59-82.8 16 16 0 0 0 4.8-19l-11.7-25.7a33.5 33.5 0 0 1 14.1-43l1.3-.7a34.5 34.5 0 0 1 44.1 8.5l18.2 23.2a15 15 0 0 0 21.1 2.6L556.1 31.4A257 257 0 0 1 609 0z"/>
+            <circle class="sleeper__eye" cx="229" cy="402.96" r="10.56"/>
+            <ellipse class="sleeper__lid" cx="229.16" cy="395.06" rx="17.16" ry="10.56"/>
           </g>
-          <ellipse class="sleeper__lid" cx="197" cy="399" rx="13" ry="8"/>
         </svg>
       </div>
     </div>

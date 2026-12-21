@@ -45,10 +45,12 @@
   --text-leading: 19px;
   --row-gap: 8px;
 
-  /* miś w pionie: 807 px przy 390, 1227 px przy 834 (skala 0,5 → 0,76);
-     widoczna część głowy: 260 px przy 390, 508 px przy 834 */
-  --bear-w: clamp(700px, 807px + (100vw - 390px) * 0.9419, 1614px);
-  --bear-visible: clamp(230px, 260px + (100vw - 390px) * 0.559, 640px);
+  /* Miś = głowa z animacji Radka, ramka 609 × 540,68 jednostek (--u = 1 jednostka).
+     W pionie skala 0,5 przy 390 px i 0,76 przy 834 px (jak w Figmie).
+     Widoczna część: 260 px przy 390, 508 px przy 834, ale nie więcej niż
+     605 jednostek, bo klatki animacji kończą się na 609. */
+  --u: clamp(0.43px, 0.5px + (100vw - 390px) * 0.000586, 1px);
+  --bear-visible: min(260px + (100vw - 390px) * 0.559, 605 * var(--u));
   --bear-gap: 24px; /* od dołu misia do kontaktów */
 }
 
@@ -108,7 +110,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   z-index: 1;
   flex: 1 0 auto;
   margin-inline: calc(-1 * var(--pad-x));
-  min-height: calc(var(--bear-w) * 0.3488 + var(--bear-gap) + 24px);
+  min-height: calc(567 * var(--u) + var(--bear-gap) + 16px);
   pointer-events: none;
 }
 
@@ -116,7 +118,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   position: absolute;
   bottom: var(--bear-gap);
   left: calc(100% - var(--bear-visible));
-  width: var(--bear-w);
+  width: calc(609 * var(--u));
 }
 
 .sleeper__svg {
@@ -134,16 +136,8 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 }
 
 .sleeper__eye { fill: var(--color-eye); }
-.sleeper__eye-wrap { transition: transform 120ms linear; }
-
-.sleeper__lid {
-  fill: var(--color-cream);
-  transition: transform 380ms cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-
-/* Awake: powieka w górę o 14 jednostek (komponent sleeper, State=Awake) */
-.sleeper[data-state="awake"] .sleeper__lid { transform: translateY(-14px); }
-.sleeper.is-blinking .sleeper__lid { transform: none; transition-duration: 90ms; }
+.sleeper__lid { fill: var(--color-cream); }
+/* Klatki, powieka, oko i przeciąganie się ustawia main.js (sekcja „Miś”). */
 
 /* --- „Z” ------------------------------------------------------------------ */
 .zzz {
@@ -288,6 +282,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
    Miś i „Z” przyklejone do prawego dolnego rogu; 1 jednostka makiety = --u.
    --u = 1 px przy 1440 × 810 i 1194 × 834, rośnie na dużych ekranach,
    maleje, gdy głowa misia zaczęłaby wchodzić na kontakty (533 + 16 + 24).
+   Widać 608 z 609 jednostek ramki (1 jednostka zapasu za krawędzią).
    ========================================================================== */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 567px) {
   :root {
@@ -308,8 +303,8 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 
   .scene__bear {
     bottom: 20px;
-    left: calc(100% - 609 * var(--u));
-    width: calc(1614 * var(--u));
+    left: calc(100% - 608 * var(--u));
+    width: calc(609 * var(--u));
   }
 
   .info { width: 533px; }
@@ -317,7 +312,5 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 
 /* --- Ograniczony ruch ----------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sleeper__lid { transition-duration: 1ms; }
-  .sleeper__eye-wrap { transition: none; }
   .zzz__z { transition-duration: 200ms; }
 }
