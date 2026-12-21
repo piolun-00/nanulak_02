@@ -41,14 +41,19 @@ og-image.png             podgląd do udostępniania (1200 × 630)
 
 ## Zachowanie
 
-- **„Z”** latają w losowych kierunkach i odbijają się od krawędzi ekranu. Dwie są za tekstem
-  i misiem (`.zzz--back`), dwie przed nimi (`.zzz--front`, bez klikania). Na dotyku uciekają
-  spod palca i wracają na swój tor.
+- **„Z”** krążą po ekranie (łagodnie skręcają) i odbijają się od krawędzi. Część jest za tekstem
+  i misiem (`.zzz--back`), część przed nimi (`.zzz--front`, bez klikania). Im dłużej miś śpi,
+  tym więcej „Z” wylatuje mu z głowy (co ok. 5 s, najwyżej 18). Gdy się budzi, wszystkie
+  ulatują w górę za krawędź strony; gdy zaśnie, 4 „Z” z makiety wracają z jego głowy.
+  Na dotyku uciekają spod palca. Przełączniki i liczby: obiekt `ZZZ` w `main.js`.
 - **Miś** domyślnie śpi i oddycha. Mysz: hover na misiu albo na dowolnym tekście go budzi
   (ucho drga, powieka się unosi, oko śledzi kursor), dwie „Z” znikają; po zjechaniu zasypia.
   Dotyk: tap w misia budzi go na ok. 3 s, oko patrzy na miejsce dotyku. Szczegóły niżej.
-- **Tekst i linki** na hover / focus / tap biorą kolor jednej z aktualnie widocznych „Z”.
+- **Linki** (telefony, mail, adres, Facebook) na hover / focus / tap biorą kolor jednej z „Z”,
+  nigdy tego samego dwa razy z rzędu. Zwykły tekst nie zmienia koloru, tylko budzi misia.
   Focus z klawiatury: dodatkowo ramka 2 px, promień 4, odstęp 6/1.
+- **Wielkość tekstu** na poziomie: 14 px przy 1194, 16 px przy 1440, 18 px przy 1920,
+  od 2560 co najmniej 21 px (płynnie). Tytuł i cały blok kontaktów skalują się razem z tekstem.
 - **Status** otwarte/zamknięte liczony w czasie Warszawy (pon.–pt. 7:00–17:30), z polskimi świętami.
 - **Ograniczony ruch** (`prefers-reduced-motion`): „Z” stoją, miś nie oddycha i nie rusza uchem, kolor na hover zostaje.
 

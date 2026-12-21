@@ -86,7 +86,22 @@
   updateStatus();
   setInterval(updateStatus, 60 * 1000);
 
-  /* --- 3. „Z” (dane) ------------------------------------------------------ */
+  /* --- 3. „Z” --------------------------------------------------------------- */
+  // Zachowanie (Radek 21.12):
+  // - „Z” krążą po ekranie (łagodnie skręcają) i odbijają się od krawędzi,
+  // - im dłużej miś śpi, tym więcej „Z” wylatuje mu z głowy (do ZZZ.max),
+  // - gdy miś się budzi, wszystkie ulatują w górę za krawędź strony,
+  // - gdy znów zaśnie, wracają (wylatują z głowy po kolei).
+  // Przełączniki poniżej pozwalają wyłączyć każdy z tych pomysłów osobno.
+  const ZZZ = {
+    flyAwayOnWake: true,  // przy budzeniu „Z” ulatują w górę (false: tylko gasną)
+    accumulate: true,     // z czasem przybywa „Z” (false: zawsze 4 z makiety)
+    max: 18,              // najwięcej „Z” naraz
+    firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu
+    spawnEveryMs: 5000,   // potem co tyle ms
+    returnGapMs: 450,     // odstęp między wracającymi „Z” po zaśnięciu
+  };
+
   // Pozycje startowe z Figmy (07 Geologica). Pliki z-N.svg są przycięte do
   // obrysu litery (+4 px), a w Figmie pozycja to ramka wektora, stąd OFFSET.
   const Z_IDS = ["1", "2", "3", "4"];
@@ -104,18 +119,33 @@
   };
 
   const bearEl = document.querySelector(".sleeper");
-  const zEls = [...document.querySelectorAll(".zzz__z")];
-  const zs = zEls.map((el) => ({
-    el,
-    id: el.dataset.z,
-    color: el.dataset.color,
-    x: 0, y: 0, w: 0, h: 0,
-    vx: 0, vy: 0,        // własny tor (stała prędkość, odbicia od krawędzi)
-    ex: 0, ey: 0,        // odepchnięcie palcem, wygasa
-    phase: Math.random() * Math.PI * 2,
-    spin: 0.35 + Math.random() * 0.3,
-    hidden: false,
-  }));
+  const bearEye = bearEl.querySelector(".sleeper__eye");
+  const layers = { back: document.querySelector(".zzz--back"), front: document.querySelector(".zzz--front") };
+  const SHAPES = {};
+  for (const el of document.querySelectorAll(".zzz__z")) {
+    SHAPES[el.dataset.z] = { src: el.getAttribute("src"), color: el.dataset.color };
+  }
+
+  const zs = [];          // wszystkie „Z” na ekranie
+  let zzzMode = "asleep"; // asleep | leaving | gone | returning
+  let lastColors = Object.values(SHAPES).map((s) => s.color);
+  let nextSpawnAt = 0, returnQueue = [];
+
+  function makeZ(el, shape, layer) {
+    const a = Math.random() * Math.PI * 2;
+    return {
+      el, shape, layer, color: SHAPES[shape].color, original: !!el.dataset.z && el.parentNode !== null && !el.dataset.spawned,
+      x: 0, y: 0, w: 0, h: 0, k: 1,           // k = skala względem rozmiaru z makiety
+      heading: a, speed: 20 + Math.random() * 16, turn: (Math.random() - 0.5) * 0.6,
+      ex: 0, ey: 0, lift: 0,                    // odepchnięcie palcem, ulatywanie
+      grow: 1, phase: Math.random() * Math.PI * 2, spin: 0.35 + Math.random() * 0.3,
+      state: "fly",                             // fly | leaving | gone
+    };
+  }
+  // 4 „Z” z makiety
+  for (const el of document.querySelectorAll(".zzz__z")) {
+    zs.push(makeZ(el, el.dataset.z, el.closest(".zzz--front") ? "front" : "back"));
+  }
 
   const isLandscape = () =>
     window.matchMedia("(min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 567px)").matches;
@@ -126,6 +156,13 @@
     return { u: r.width / 609, rect: r };
   }
 
+  // Rozmiar bazowy „Z” w bieżącym układzie (mnożnik rozmiaru z makiety)
+  function zScale() {
+    if (isLandscape()) return bearUnit().u;
+    const W = window.innerWidth;
+    return Math.min(1.2, Math.max(0.5, 0.6 + (W - 390) * 0.001095));
+  }
+
   function startPositions() {
     const W = window.innerWidth, H = window.innerHeight;
     const { u, rect } = bearUnit();
@@ -134,55 +171,85 @@
       // ramka „Z” zaczepiona o misia: 416 w lewo od ramki misia, 623 nad jego dołem
       const fx = rect.left - 416 * u;
       const fy = rect.bottom - 623 * u;
-      for (const id of Z_IDS) {
-        out[id] = {
-          x: fx + Z_DESKTOP[id][0] * u, y: fy + Z_DESKTOP[id][1] * u,
-          w: Z_SIZE[id][0] * u, h: Z_SIZE[id][1] * u,
-        };
-      }
+      for (const id of Z_IDS) out[id] = { x: fx + Z_DESKTOP[id][0] * u, y: fy + Z_DESKTOP[id][1] * u };
     } else {
       const L = W < 600 ? PORTRAIT.mobile : PORTRAIT.tablet;
-      const k = Math.min(1.2, Math.max(0.5, 0.6 + (W - 390) * 0.001095));
       for (const id of Z_IDS) {
         const n = L.nodes[id];
-        const dx = L.frame[0] + n[0] + Z_OFFSET[id][0] * L.k;
-        const dy = L.frame[1] + n[1] + Z_OFFSET[id][1] * L.k;
         out[id] = {
-          x: (dx / L.w) * W, y: (dy / L.h) * H,
-          w: Z_SIZE[id][0] * k, h: Z_SIZE[id][1] * k,
+          x: ((L.frame[0] + n[0] + Z_OFFSET[id][0] * L.k) / L.w) * W,
+          y: ((L.frame[1] + n[1] + Z_OFFSET[id][1] * L.k) / L.h) * H,
         };
       }
     }
     return out;
   }
 
+  function sizeZ(z, base = zScale()) {
+    z.w = Z_SIZE[z.shape][0] * base * z.k;
+    z.h = Z_SIZE[z.shape][1] * base * z.k;
+    z.el.style.width = `${z.w.toFixed(1)}px`;
+  }
+
   function placeAll(reset) {
     const W = window.innerWidth, H = window.innerHeight;
     const start = startPositions();
+    const base = zScale();
     for (const z of zs) {
-      const s = start[z.id];
-      if (reset) { z.x = s.x; z.y = s.y; }
-      z.w = s.w; z.h = s.h;
-      z.el.style.width = `${z.w.toFixed(1)}px`;
-      z.x = Math.min(Math.max(z.x, 0), Math.max(0, W - z.w));
-      z.y = Math.min(Math.max(z.y, 0), Math.max(0, H - z.h));
+      sizeZ(z, base);
+      if (reset && z.original) { z.x = start[z.shape].x; z.y = start[z.shape].y; }
+      if (z.state === "fly") {
+        z.x = Math.min(Math.max(z.x, 0), Math.max(0, W - z.w));
+        z.y = Math.min(Math.max(z.y, 0), Math.max(0, H - z.h));
+      }
     }
     render(performance.now());
   }
 
-  function randomVelocities() {
-    for (const z of zs) {
-      const a = Math.random() * Math.PI * 2;
-      const speed = 22 + Math.random() * 18; // px/s, spokojny lot
-      z.vx = Math.cos(a) * speed;
-      z.vy = Math.sin(a) * speed;
-    }
+  // Miejsce, z którego „Z” wylatują: nad czołem misia
+  function headPoint() {
+    const r = bearEye.getBoundingClientRect();
+    const { u } = bearUnit();
+    return { x: r.left + r.width / 2 - 40 * u, y: r.top - 80 * u };
+  }
+
+  function spawnFromHead(z) {
+    const p = headPoint();
+    z.x = p.x - z.w / 2;
+    z.y = p.y - z.h / 2;
+    z.heading = -Math.PI / 2 - 0.3 - Math.random() * 0.9; // w górę i w lewo
+    z.speed = 26 + Math.random() * 14;
+    z.ex = Math.cos(z.heading) * 90; z.ey = Math.sin(z.heading) * 90; // wyrzut z głowy
+    z.grow = 0; z.lift = 0; z.state = "fly";
+    z.el.classList.remove("is-gone");
+  }
+
+  function addZ() {
+    const shape = Z_IDS[Math.floor(Math.random() * Z_IDS.length)];
+    const el = document.createElement("img");
+    el.className = `zzz__z zzz__z--${shape}`;
+    el.src = SHAPES[shape].src;
+    el.alt = "";
+    el.draggable = false;
+    el.dataset.spawned = "1";
+    const layer = Math.random() < 0.4 ? "front" : "back";
+    layers[layer].appendChild(el);
+    const z = makeZ(el, shape, layer);
+    z.original = false;
+    z.k = 0.55 + Math.random() * 0.4;
+    sizeZ(z);
+    spawnFromHead(z);
+    zs.push(z);
   }
 
   function render(t) {
     for (const z of zs) {
-      const rot = reduceMotion ? 0 : Math.sin(t / 1000 * z.spin + z.phase) * 5;
-      z.el.style.transform = `translate3d(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+      if (z.state === "gone") continue;
+      const rot = reduceMotion ? 0 : Math.sin(t / 1000 * z.spin + z.phase) * 7;
+      const s = z.grow < 1 ? 0.25 + 0.75 * z.grow : 1;
+      z.el.style.transform =
+        `translate3d(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+      z.el.style.opacity = z.grow < 1 ? Math.min(1, z.grow * 2).toFixed(2) : "";
     }
   }
 
@@ -192,16 +259,54 @@
     last = t;
     const W = window.innerWidth, H = window.innerHeight;
     const damp = Math.exp(-dt * 2.2);
+
     for (const z of zs) {
-      z.x += (z.vx + z.ex) * dt;
-      z.y += (z.vy + z.ey) * dt;
+      if (z.state === "gone") continue;
+      if (z.grow < 1) z.grow = Math.min(1, z.grow + dt / 1.4);
+
+      if (z.state === "leaving") {
+        // ulatują w górę coraz szybciej, lekko się kołysząc
+        z.lift += 520 * dt;
+        z.x += (Math.cos(z.heading) * z.speed * 0.6 + z.ex) * dt;
+        z.y += (-80 - z.lift + z.ey) * dt;
+        z.ex *= damp; z.ey *= damp;
+        if (z.y + z.h < -40) {
+          z.state = "gone";
+          z.el.classList.add("is-gone");
+          if (!z.original) { z.el.remove(); z.dead = true; }
+        }
+        continue;
+      }
+
+      // krążenie: kierunek powoli skręca, skręt sam się zmienia
+      z.turn += (Math.random() - 0.5) * dt * 1.2;
+      z.turn = Math.max(-0.9, Math.min(0.9, z.turn * (1 - dt * 0.1)));
+      z.heading += z.turn * dt;
+      const vx = Math.cos(z.heading) * z.speed, vy = Math.sin(z.heading) * z.speed;
+      z.x += (vx + z.ex) * dt;
+      z.y += (vy + z.ey) * dt;
       z.ex *= damp; z.ey *= damp;
+
       // odbicie od krawędzi ekranu
-      if (z.x < 0) { z.x = 0; z.vx = Math.abs(z.vx); z.ex = Math.abs(z.ex); }
-      else if (z.x + z.w > W) { z.x = Math.max(0, W - z.w); z.vx = -Math.abs(z.vx); z.ex = -Math.abs(z.ex); }
-      if (z.y < 0) { z.y = 0; z.vy = Math.abs(z.vy); z.ey = Math.abs(z.ey); }
-      else if (z.y + z.h > H) { z.y = Math.max(0, H - z.h); z.vy = -Math.abs(z.vy); z.ey = -Math.abs(z.ey); }
+      if (z.x < 0) { z.x = 0; z.heading = Math.PI - z.heading; z.ex = Math.abs(z.ex); }
+      else if (z.x + z.w > W) { z.x = Math.max(0, W - z.w); z.heading = Math.PI - z.heading; z.ex = -Math.abs(z.ex); }
+      if (z.y < 0) { z.y = 0; z.heading = -z.heading; z.ey = Math.abs(z.ey); }
+      else if (z.y + z.h > H) { z.y = Math.max(0, H - z.h); z.heading = -z.heading; z.ey = -Math.abs(z.ey); }
     }
+    for (let i = zs.length - 1; i >= 0; i--) if (zs[i].dead) zs.splice(i, 1);
+
+    // wracające „Z” po zaśnięciu, potem dokładanie nowych
+    if (zzzMode === "returning" && returnQueue.length && t >= nextSpawnAt) {
+      const z = returnQueue.shift();
+      sizeZ(z);
+      spawnFromHead(z);
+      nextSpawnAt = t + ZZZ.returnGapMs;
+      if (!returnQueue.length) { zzzMode = "asleep"; nextSpawnAt = t + ZZZ.firstSpawnMs; }
+    } else if (zzzMode === "asleep" && ZZZ.accumulate && t >= nextSpawnAt) {
+      if (zs.length < ZZZ.max) addZ();
+      nextSpawnAt = t + ZZZ.spawnEveryMs * (0.8 + Math.random() * 0.4);
+    }
+
     render(t);
     rafId = requestAnimationFrame(tick);
   }
@@ -209,13 +314,61 @@
   function startMotion() {
     cancelAnimationFrame(rafId);
     last = 0;
-    if (!reduceMotion) rafId = requestAnimationFrame(tick);
+    if (!reduceMotion) {
+      if (!nextSpawnAt) nextSpawnAt = performance.now() + ZZZ.firstSpawnMs;
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  // Miś się budzi: „Z” ulatują w górę (albo gasną przy ograniczonym ruchu)
+  function zzzWake() {
+    if (zzzMode === "leaving" || zzzMode === "gone") return;
+    const alive = zs.filter((z) => z.state === "fly");
+    if (alive.length) lastColors = [...new Set(alive.map((z) => z.color))];
+    returnQueue = [];
+    zzzMode = "leaving";
+    for (const z of zs) {
+      if (z.state !== "fly") continue;
+      if (reduceMotion || !ZZZ.flyAwayOnWake) {
+        z.state = "gone";
+        z.el.classList.add("is-gone");
+        if (!z.original) { z.el.remove(); z.dead = true; }
+      } else {
+        z.state = "leaving";
+        z.lift = Math.random() * 120;
+        z.grow = 1;
+      }
+    }
+    for (let i = zs.length - 1; i >= 0; i--) if (zs[i].dead) zs.splice(i, 1);
+    if (reduceMotion) zzzMode = "gone";
+  }
+
+  // Miś zasnął: 4 „Z” z makiety wracają (wylatują z głowy po kolei)
+  function zzzSleep() {
+    if (zzzMode === "asleep" || zzzMode === "returning") return;
+    const originals = zs.filter((z) => z.original);
+    if (reduceMotion) {
+      const start = startPositions();
+      for (const z of originals) {
+        z.state = "fly"; z.grow = 1; z.x = start[z.shape].x; z.y = start[z.shape].y;
+        z.el.classList.remove("is-gone");
+      }
+      zzzMode = "asleep";
+      render(performance.now());
+      return;
+    }
+    // te, które jeszcze nie zdążyły odlecieć, zawracają od razu
+    for (const z of zs) if (z.state === "leaving") { z.state = "fly"; z.lift = 0; z.ey = 60; }
+    returnQueue = originals.filter((z) => z.state === "gone").sort(() => Math.random() - 0.5);
+    zzzMode = returnQueue.length ? "returning" : "asleep";
+    nextSpawnAt = performance.now() + (returnQueue.length ? 0 : ZZZ.firstSpawnMs);
   }
 
   // Dotyk: „Z” uciekają spod palca i wracają na swój tor
   function pushFrom(px, py) {
     if (reduceMotion) return;
     for (const z of zs) {
+      if (z.state !== "fly") continue;
       const cx = z.x + z.w / 2, cy = z.y + z.h / 2;
       const dx = cx - px, dy = cy - py;
       const d = Math.hypot(dx, dy) || 1;
@@ -234,7 +387,13 @@
   document.addEventListener("touchstart", onTouch, { passive: true });
   document.addEventListener("touchmove", onTouch, { passive: true });
 
-  const visibleZs = () => zs.filter((z) => !z.hidden);
+  // Kolory do podświetlania tekstu: widoczne „Z”, a gdy wszystkie odleciały —
+  // te, które były na ekranie w chwili budzenia
+  function zzzColors() {
+    const alive = zs.filter((z) => z.state === "fly");
+    return alive.length ? alive.map((z) => z.color) : lastColors;
+  }
+
 
   /* --- 2. Miś ------------------------------------------------------------- */
   // Trzy animacje Radka z Figmy (Animacje, 1647:4025) spięte w jeden ciąg:
@@ -343,15 +502,6 @@
       `translate(0 ${y.toFixed(2)}) translate(${CENTER_X} ${CENTER_Y}) scale(1 ${scale.toFixed(4)}) translate(${-CENTER_X} ${-CENTER_Y})`);
   }
 
-  function hideSomeZs() {
-    // „parę Z znika”: dwie losowe
-    const pool = zs.slice().sort(() => Math.random() - 0.5).slice(0, 2);
-    for (const z of pool) { z.hidden = true; z.el.classList.add("is-hidden"); }
-  }
-  function showAllZs() {
-    for (const z of zs) { z.hidden = false; z.el.classList.remove("is-hidden"); }
-  }
-
   function enter(next, now = performance.now()) {
     phase = next;
     phaseStart = now;
@@ -368,11 +518,11 @@
     wantAwake = true;
     if (ms) sleepTimer = setTimeout(() => { wantAwake = false; }, ms);
     if (phase === "resting") {
-      hideSomeZs();
+      zzzWake();
       enter(reduceMotion ? "awake" : "waking");
     } else if (phase === "falling") {
       // jeszcze nie zasnął: wraca do „awake” od bieżącej powieki
-      if (!zs.some((z) => z.hidden)) hideSomeZs();
+      zzzWake();
       setRig(1, 0);
       enter("awake");
     }
@@ -427,7 +577,7 @@
       if (!wantAwake) {
         fallFromLid = lidY;
         enter(reduceMotion ? "resting" : "falling", now);
-        if (reduceMotion) { setLid(0); showAllZs(); }
+        if (reduceMotion) { setLid(0); zzzSleep(); }
       }
     } else if (phase === "falling") {
       const p = Math.min(100, t / FALL_MS * 100);
@@ -436,7 +586,7 @@
       // powieka: z otwartej do zamkniętej; gdy startowała niżej, skracamy drogę
       const v = track(FALL_LID, p) / 6.5; // 0 → 1
       setLid(fallFromLid + (0 - fallFromLid) * v);
-      if (p >= FALL_ZZZ_BACK && zs.some((z) => z.hidden)) showAllZs();
+      if (p >= FALL_ZZZ_BACK) zzzSleep();
       if (p >= 100) { setRig(1, 0); setLid(0); enter("resting", now); }
     }
 
@@ -461,27 +611,34 @@
   document.addEventListener("touchmove", onLookTouch, { passive: true });
 
   /* --- 4. Kolor „Z” na tekście ------------------------------------------- */
+  // Kolor losowy, ale nigdy ten sam dwa razy z rzędu
+  let lastTint = "";
   function tint(el) {
-    const pool = visibleZs();
-    const z = pool[Math.floor(Math.random() * pool.length)] || zs[0];
-    el.style.setProperty("--tint", z.color);
+    const colors = [...new Set(zzzColors())];
+    const pool = colors.length > 1 ? colors.filter((c) => c !== lastTint) : colors;
+    lastTint = pool[Math.floor(Math.random() * pool.length)];
+    el.style.setProperty("--tint", lastTint);
     el.classList.add("is-tinted");
   }
   function untint(el) { el.classList.remove("is-tinted"); }
 
+  // Kolor zmieniają tylko rzeczy klikalne (linki, data-tint). Zwykły tekst
+  // (data-wake) tylko budzi misia, bez zmiany koloru.
   const tintEls = [...document.querySelectorAll("[data-tint]")];
+  const wakeEls = [...document.querySelectorAll("[data-wake]")];
   const bearBody = bearEl.querySelector(".sleeper__body");
 
   // Mysz: hover na misiu albo na dowolnym tekście budzi misia
-  for (const el of [...tintEls, bearBody]) {
+  for (const el of [...tintEls, ...wakeEls, bearBody]) {
+    const tints = tintEls.includes(el);
     el.addEventListener("pointerenter", (e) => {
       if (e.pointerType !== "mouse") return;
       wake();
-      if (el !== bearBody) tint(el);
+      if (tints) tint(el);
     });
     el.addEventListener("pointerleave", (e) => {
       if (e.pointerType !== "mouse") return;
-      if (el !== bearBody && document.activeElement !== el) untint(el);
+      if (tints && document.activeElement !== el) untint(el);
       sleepSoon();
     });
   }
@@ -508,7 +665,6 @@
   }
 
   /* --- Start -------------------------------------------------------------- */
-  randomVelocities();
   placeAll(true);
   root.classList.add("is-ready");
   startMotion();

@@ -159,9 +159,8 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   user-select: none;
   -webkit-user-select: none;
   will-change: transform;
-  transition: opacity 450ms ease;
 }
-.zzz__z.is-hidden { opacity: 0; }
+.zzz__z.is-gone { opacity: 0; }
 
 /* --- Kontakt -------------------------------------------------------------- */
 .info {
@@ -238,9 +237,12 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 }
 .status__icon {
   flex: none;
-  width: 10px;
-  height: 8px;
-  background: url("../img/icons/status-open.svg") no-repeat -0.94px -1.12px / 12.39px 10.21px;
+  /* kropka 10 × 8 w układzie, ale rysunek (12,4 × 10,2) wystaje poza nią jak w Figmie;
+     ujemne marginesy trzymają układ, a tło nie jest przycinane do pola 10 × 8 */
+  width: 12.39px;
+  height: 10.21px;
+  margin: -1.12px -1.45px -1.09px -0.94px;
+  background: url("../img/icons/status-open.svg") no-repeat 0 0 / 100% 100%;
 }
 .status--closed .status__icon { background-image: url("../img/icons/status-closed.svg"); }
 
@@ -248,21 +250,26 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
    Pion / wąsko (tablet pionowo 834 × 1194)
    ========================================================================== */
 @media (min-width: 600px) {
+  /* Wszystkie wymiary kontaktów liczone od --text-size (w makiecie 14 px),
+     więc na dużych ekranach cały blok rośnie razem z tekstem. */
   :root {
     --pad-top: 32px;
     --pad-bottom: 20px;
-    --title-size: 34px;
     --text-size: 14px;
-    --text-leading: 16px;
-    --row-gap: 13px;
+    --title-size: calc(var(--text-size) * 34 / 14);
+    --text-leading: calc(var(--text-size) * 16 / 14);
+    --row-gap: calc(var(--text-size) * 13 / 14);
+    --col-gap: calc(var(--text-size) * 12 / 14);
+    --col-right: calc(var(--text-size) * 181 / 14);
+    --row-pad: calc(var(--text-size) * 11 / 14);
     --bear-gap: 18px;
   }
 
   .info__row {
     flex-direction: row;
     align-items: flex-end;
-    gap: 12px;
-    padding-bottom: 11px;
+    gap: var(--col-gap);
+    padding-bottom: var(--row-pad);
     border-bottom: 1px solid var(--color-line);
   }
   .info__row > * { padding-bottom: 0; border-bottom: 0; }
@@ -274,7 +281,20 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   .info__hours { flex: 1 1 0; min-width: 0; }
   .info__phones,
   .info__email,
-  .info__row--hours .status { flex: none; width: 181px; }
+  .info__row--hours .status { flex: none; width: var(--col-right); }
+
+  .status { gap: calc(var(--text-size) * 7 / 14); }
+  .status__icon {
+    width: calc(var(--text-size) * 12.39 / 14);
+    height: calc(var(--text-size) * 10.21 / 14);
+    margin: calc(var(--text-size) * -1.12 / 14) calc(var(--text-size) * -1.45 / 14)
+            calc(var(--text-size) * -1.09 / 14) calc(var(--text-size) * -0.94 / 14);
+  }
+
+  .info__link-icon {
+    width: calc(var(--text-size) * 24 / 14);
+    height: calc(var(--text-size) * 25 / 14);
+  }
 }
 
 /* ==========================================================================
@@ -286,7 +306,11 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
    ========================================================================== */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) and (min-height: 567px) {
   :root {
-    --u: min(100svh / 810, (100vw - 573px) / 609, 1.6px);
+    /* Tekst (Radek 21.12): 14 px przy 1194 (tablet), 16 px przy 1440 (laptopy),
+       18 px przy 1920 (Full HD), od 2560 co najmniej 21 px; płynnie między progami. */
+    --text-size: clamp(14px, 14px + (100vw - 1194px) * 0.00813, 16px);
+    --info-w: calc(var(--text-size) * 533 / 14);
+    --u: min(100svh / 810, (100vw - var(--info-w) - 40px) / 609, 1.6px);
   }
 
   .placeholder {
@@ -307,10 +331,20 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
     width: calc(609 * var(--u));
   }
 
-  .info { width: 533px; }
+  .info { width: var(--info-w); }
+}
+
+@media (min-width: 1440px) and (min-aspect-ratio: 1/1) and (min-height: 567px) {
+  :root { --text-size: clamp(16px, 16px + (100vw - 1440px) * 0.004167, 18px); }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 1/1) and (min-height: 567px) {
+  :root { --text-size: clamp(18px, 18px + (100vw - 1920px) * 0.0046875, 21px); }
+}
+@media (min-width: 2560px) and (min-aspect-ratio: 1/1) and (min-height: 567px) {
+  :root { --text-size: max(21px, 100vw * 21 / 2560); }
 }
 
 /* --- Ograniczony ruch ----------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .zzz__z { transition-duration: 200ms; }
+  .zzz__z { transition: opacity 300ms ease; }
 }
