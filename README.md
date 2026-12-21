@@ -28,7 +28,8 @@ assets/js/bear-frames.js klatki animacji misia (oddech, ucho)
 assets/img/zzz/          4 litery „Z” (SVG z Figmy, odchudzone svgo: 840 KB → 130 KB)
 assets/img/icons/        status otwarte / zamknięte
 assets/fonts/            Geologica 400–500 (Google Fonts, SIL OFL 1.1, patrz OFL.txt)
-og-image.png             podgląd do udostępniania (1200 × 630)
+og-image.png             podgląd do udostępniania (1200 × 630), eksport z Figmy (sekcja 04 · Ikony, 1651:4085)
+favicon*, icon-*, apple-touch-icon.png   ikony z tej samej sekcji Figmy (?v=2 w index.html i manifeście)
 ```
 
 ## Układy
