@@ -89,7 +89,8 @@
   /* --- 3. „Z” --------------------------------------------------------------- */
   // Zachowanie (Radek 21.12):
   // - „Z” krążą po ekranie (łagodnie skręcają) i odbijają się od krawędzi,
-  // - im dłużej miś śpi, tym więcej „Z” wylatuje mu z głowy (do ZZZ.max),
+  // - „Z” pojawiają się pojedynczo, jedna po drugiej, i wylatują znad głowy misia
+  //   (także na starcie strony); im dłużej miś śpi, tym jest ich więcej (do ZZZ.max),
   // - gdy miś się budzi, wszystkie ulatują w górę za krawędź strony,
   // - gdy znów zaśnie, wracają (wylatują z głowy po kolei).
   // Przełączniki poniżej pozwalają wyłączyć każdy z tych pomysłów osobno.
@@ -99,7 +100,8 @@
     max: 18,              // najwięcej „Z” naraz
     firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu
     spawnEveryMs: 5000,   // potem co tyle ms
-    returnGapMs: 450,     // odstęp między wracającymi „Z” po zaśnięciu
+    returnGapMs: 1100,    // odstęp między kolejnymi „Z” z makiety (start i po zaśnięciu)
+    firstDelayMs: 700,    // pierwsza „Z” po wejściu na stronę
   };
 
   // Pozycje startowe z Figmy (07 Geologica). Pliki z-N.svg są przycięte do
@@ -206,18 +208,18 @@
     render(performance.now());
   }
 
-  // Miejsce, z którego „Z” wylatują: nad czołem misia
+  // Miejsce, z którego „Z” wylatują: znad głowy misia (nad uchem)
   function headPoint() {
     const r = bearEye.getBoundingClientRect();
     const { u } = bearUnit();
-    return { x: r.left + r.width / 2 - 40 * u, y: r.top - 80 * u };
+    return { x: r.left + r.width / 2 - 20 * u, y: r.top - 190 * u };
   }
 
   function spawnFromHead(z) {
     const p = headPoint();
     z.x = p.x - z.w / 2;
     z.y = p.y - z.h / 2;
-    z.heading = -Math.PI / 2 - 0.3 - Math.random() * 0.9; // w górę i w lewo
+    z.heading = -Math.PI / 2 - 0.2 - Math.random() * 0.8; // w górę i w lewo
     z.speed = 26 + Math.random() * 14;
     z.ex = Math.cos(z.heading) * 90; z.ey = Math.sin(z.heading) * 90; // wyrzut z głowy
     z.grow = 0; z.lift = 0; z.state = "fly";
@@ -666,6 +668,13 @@
 
   /* --- Start -------------------------------------------------------------- */
   placeAll(true);
+  if (!reduceMotion) {
+    // na starcie ekran jest pusty, „Z” wylatują znad głowy jedna po drugiej
+    for (const z of zs) { z.state = "gone"; z.el.classList.add("is-gone"); }
+    returnQueue = zs.slice().sort(() => Math.random() - 0.5);
+    zzzMode = "returning";
+    nextSpawnAt = performance.now() + ZZZ.firstDelayMs;
+  }
   root.classList.add("is-ready");
   startMotion();
 
