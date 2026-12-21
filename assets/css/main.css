@@ -246,6 +246,12 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
 }
 .status--closed .status__icon { background-image: url("../img/icons/status-closed.svg"); }
 
+/* Prawa kolumna wiersza godzin: status, a pod nim stopka (ten sam styl, bez hovera) */
+.info__state { display: flex; flex-direction: column; }
+.info__copyright { margin: 0; }
+/* w wąskiej kolumnie łamiemy świadomie po roku, a nie w przypadkowym miejscu */
+.info__copyright span { white-space: nowrap; }
+
 /* ==========================================================================
    Pion / wąsko (tablet pionowo 834 × 1194)
    ========================================================================== */
@@ -273,7 +279,7 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
     border-bottom: 1px solid var(--color-line);
   }
   .info__row > * { padding-bottom: 0; border-bottom: 0; }
-  .info__row--hours { align-items: center; }
+  .info__row--hours { align-items: flex-start; }
   .info__row--links { padding-bottom: 0; border-bottom: 0; align-items: center; }
 
   .info__name,
@@ -281,7 +287,8 @@ p, h1, address { margin: 0; font: inherit; font-style: normal; }
   .info__hours { flex: 1 1 0; min-width: 0; }
   .info__phones,
   .info__email,
-  .info__row--hours .status { flex: none; width: var(--col-right); }
+  .info__state { flex: none; width: var(--col-right); }
+  .info__copyright span { display: block; }
 
   .status { gap: calc(var(--text-size) * 7 / 14); }
   .status__icon {

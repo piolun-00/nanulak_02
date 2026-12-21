@@ -43,11 +43,13 @@ og-image.png             podgląd do udostępniania (1200 × 630)
 
 - **„Z”** krążą po ekranie (łagodnie skręcają) i odbijają się od krawędzi. Część jest za tekstem
   i misiem (`.zzz--back`), część przed nimi (`.zzz--front`, bez klikania). Im dłużej miś śpi,
-  tym więcej „Z” wylatuje mu z głowy (co ok. 5 s, najwyżej 18). Gdy się budzi, wszystkie
-  ulatują w górę za krawędź strony; gdy zaśnie, 4 „Z” z makiety wracają z jego głowy.
+  tym więcej „Z” wylatuje mu z głowy, pojedynczo (co ok. 5 s, najwyżej 18); nowa wylatuje
+  dopiero, gdy nad głową jest wolne miejsce. „Z” odbijają się od siebie, więc nie nachodzą
+  na siebie. Gdy miś się budzi, wszystkie ulatują w górę i stają przy górnej krawędzi
+  (w całości widoczne, w razie potrzeby w kilku rzędach); gdy zaśnie, znów krążą.
   Na dotyku uciekają spod palca. Przełączniki i liczby: obiekt `ZZZ` w `main.js`.
 - **Miś** domyślnie śpi i oddycha. Mysz: hover na misiu albo na dowolnym tekście go budzi
-  (ucho drga, powieka się unosi, oko śledzi kursor), dwie „Z” znikają; po zjechaniu zasypia.
+  (ucho drga, powieka się unosi, oko śledzi kursor), „Z” ulatują pod krawędź; po zjechaniu zasypia.
   Dotyk: tap w misia budzi go na ok. 3 s, oko patrzy na miejsce dotyku. Szczegóły niżej.
 - **Linki** (telefony, mail, adres, Facebook) na hover / focus / tap biorą kolor jednej z „Z”,
   nigdy tego samego dwa razy z rzędu. Zwykły tekst nie zmienia koloru, tylko budzi misia.
@@ -55,6 +57,7 @@ og-image.png             podgląd do udostępniania (1200 × 630)
 - **Wielkość tekstu** na poziomie: 14 px przy 1194, 16 px przy 1440, 18 px przy 1920,
   od 2560 co najmniej 21 px (płynnie). Tytuł i cały blok kontaktów skalują się razem z tekstem.
 - **Status** otwarte/zamknięte liczony w czasie Warszawy (pon.–pt. 7:00–17:30), z polskimi świętami.
+  Pod nim „Nanulak ©2026 All rights reserved” (ten sam styl, bez hovera); w kolumnie łamane po roku.
 - **Ograniczony ruch** (`prefers-reduced-motion`): „Z” stoją, miś nie oddycha i nie rusza uchem, kolor na hover zostaje.
 
 ## Animacja misia
@@ -70,7 +73,7 @@ Resting (oddech, pętla 4,2 s) → hover/tap → Wake up (ucho + powieka, 2,5 s)
 - Każda animacja kończy się tam, gdzie zaczyna następna (powieka zamknięta ↔ otwarta), więc nie ma skoków.
 - Szybkie najechanie i zjechanie: miś najpierw otwiera oko, dopiero potem zasypia.
   Najechanie w trakcie zasypiania wraca do „obudzony” od bieżącej pozycji powieki.
-- Dwie „Z” znikają na początku budzenia i wracają, gdy oko się zamknie.
+- „Z” ulatują pod górną krawędź na początku budzenia i ruszają w kółko, gdy oko się zamknie.
 - Klatki ciała (oddech b00–b24, ucho u1–u16 / d1–d16) są w `assets/js/bear-frames.js`
   (ścieżki z Figmy, odchudzone svgo), czasy klatek i krzywe powieki w `main.js`, sekcja „Miś”.
 - Ograniczony ruch: bez oddechu, ucha i przeciągania się; powieka przeskakuje od razu.

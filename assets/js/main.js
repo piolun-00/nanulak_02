@@ -91,16 +91,20 @@
   // - „Z” krążą po ekranie (łagodnie skręcają) i odbijają się od krawędzi,
   // - „Z” pojawiają się pojedynczo, jedna po drugiej, i wylatują znad głowy misia
   //   (także na starcie strony); im dłużej miś śpi, tym jest ich więcej (do ZZZ.max),
-  // - gdy miś się budzi, wszystkie ulatują w górę za krawędź strony,
-  // - gdy znów zaśnie, wracają (wylatują z głowy po kolei).
+  // - nowa „Z” wylatuje dopiero, gdy miejsce nad głową jest wolne (nie nachodzą na siebie),
+  // - „Z” odbijają się od siebie (zderzenia prostokątów liter),
+  // - gdy miś się budzi, wszystkie ulatują w górę i zatrzymują się przy górnej
+  //   krawędzi ekranu (w całości widoczne); gdy znów zaśnie, ruszają dalej w kółko.
   // Przełączniki poniżej pozwalają wyłączyć każdy z tych pomysłów osobno.
   const ZZZ = {
-    flyAwayOnWake: true,  // przy budzeniu „Z” ulatują w górę (false: tylko gasną)
+    flyAwayOnWake: true,  // przy budzeniu „Z” ulatują pod górną krawędź (false: krążą dalej)
+    collide: true,        // „Z” odbijają się od siebie
+    topGap: 8,            // odstęp zaparkowanych „Z” od górnej krawędzi (px)
     accumulate: true,     // z czasem przybywa „Z” (false: zawsze 4 z makiety)
     max: 18,              // najwięcej „Z” naraz
     firstSpawnMs: 4000,   // pierwsza dodatkowa „Z” po tylu ms snu
     spawnEveryMs: 5000,   // potem co tyle ms
-    returnGapMs: 1100,    // odstęp między kolejnymi „Z” z makiety (start i po zaśnięciu)
+    returnGapMs: 1100,    // odstęp między kolejnymi „Z” z makiety na starcie
     firstDelayMs: 700,    // pierwsza „Z” po wejściu na stronę
   };
 
@@ -129,7 +133,7 @@
   }
 
   const zs = [];          // wszystkie „Z” na ekranie
-  let zzzMode = "asleep"; // asleep | leaving | gone | returning
+  let zzzMode = "asleep"; // asleep | returning (start) | parked (miś nie śpi)
   let lastColors = Object.values(SHAPES).map((s) => s.color);
   let nextSpawnAt = 0, returnQueue = [];
 
@@ -139,9 +143,9 @@
       el, shape, layer, color: SHAPES[shape].color, original: !!el.dataset.z && el.parentNode !== null && !el.dataset.spawned,
       x: 0, y: 0, w: 0, h: 0, k: 1,           // k = skala względem rozmiaru z makiety
       heading: a, speed: 20 + Math.random() * 16, turn: (Math.random() - 0.5) * 0.6,
-      ex: 0, ey: 0, lift: 0,                    // odepchnięcie palcem, ulatywanie
+      ex: 0, ey: 0, lift: 0,                    // odepchnięcie palcem, wznoszenie
       grow: 1, phase: Math.random() * Math.PI * 2, spin: 0.35 + Math.random() * 0.3,
-      state: "fly",                             // fly | leaving | gone
+      state: "fly",                             // fly | rising | parked | gone (jeszcze nie wyleciała)
     };
   }
   // 4 „Z” z makiety
@@ -221,13 +225,33 @@
     z.y = p.y - z.h / 2;
     z.heading = -Math.PI / 2 - 0.2 - Math.random() * 0.8; // w górę i w lewo
     z.speed = 26 + Math.random() * 14;
-    z.ex = Math.cos(z.heading) * 90; z.ey = Math.sin(z.heading) * 90; // wyrzut z głowy
+    z.ex = Math.cos(z.heading) * 300; z.ey = Math.sin(z.heading) * 300; // wyrzut z głowy, żeby szybko zwolnić miejsce
     z.grow = 0; z.lift = 0; z.state = "fly";
     z.el.classList.remove("is-gone");
   }
 
+  // Prostokąt litery na ekranie (rosnąca „Z” jest mniejsza, skaluje się od środka)
+  function box(z) {
+    const s = z.grow < 1 ? 0.25 + 0.75 * z.grow : 1;
+    const w = z.w * s, h = z.h * s;
+    return { x: z.x + (z.w - w) / 2, y: z.y + (z.h - h) / 2, w, h };
+  }
+
+  // Czy nad głową misia jest miejsce na nową „Z” o rozmiarze w × h
+  function headIsFree(w, h) {
+    const p = headPoint(), M = 12;
+    const a = { x: p.x - w / 2 - M, y: p.y - h / 2 - M, w: w + 2 * M, h: h + 2 * M };
+    return !zs.some((z) => {
+      if (z.state === "gone") return false;
+      const b = box(z);
+      return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    });
+  }
+
   function addZ() {
     const shape = Z_IDS[Math.floor(Math.random() * Z_IDS.length)];
+    const k = 0.55 + Math.random() * 0.4, base = zScale();
+    if (!headIsFree(Z_SIZE[shape][0] * base * k, Z_SIZE[shape][1] * base * k)) return false;
     const el = document.createElement("img");
     el.className = `zzz__z zzz__z--${shape}`;
     el.src = SHAPES[shape].src;
@@ -238,10 +262,54 @@
     layers[layer].appendChild(el);
     const z = makeZ(el, shape, layer);
     z.original = false;
-    z.k = 0.55 + Math.random() * 0.4;
-    sizeZ(z);
+    z.k = k;
+    sizeZ(z, base);
     spawnFromHead(z);
     zs.push(z);
+    return true;
+  }
+
+  // Zderzenia: rozsuwamy nachodzące prostokąty wzdłuż krótszego nakładania
+  // i odbijamy kierunek lotu obu liter na tej osi
+  function collide() {
+    const live = zs.filter((z) => z.state !== "gone");
+    for (let i = 0; i < live.length; i++) {
+      for (let j = i + 1; j < live.length; j++) {
+        const A = live[i], B = live[j];
+        const a = box(A), b = box(B);
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (ox <= 0 || oy <= 0) continue;
+        // wznosząca się „Z” trafia na zaparkowaną: staje pod nią (układają się w stos)
+        if (A.state === "parked" && B.state === "rising") { B.state = "parked"; B.lift = 0; B.ey = 0; }
+        if (B.state === "parked" && A.state === "rising") { A.state = "parked"; A.lift = 0; A.ey = 0; }
+        const acx = a.x + a.w / 2, bcx = b.x + b.w / 2, acy = a.y + a.h / 2, bcy = b.y + b.h / 2;
+        // zaparkowana pod krawędzią nie daje się wypchnąć w górę: przesuwa się tylko druga
+        const aFix = A.state === "parked" && B.state !== "parked" ? 0 : 0.5;
+        const bFix = B.state === "parked" && A.state !== "parked" ? 0 : 0.5;
+        const sum = aFix + bFix || 1;
+        if (ox < oy) {
+          const d = acx < bcx ? -1 : 1;
+          A.x += d * ox * (aFix / sum); B.x -= d * ox * (bFix / sum);
+          bounce(A, d, 0); bounce(B, -d, 0);
+        } else {
+          const d = acy < bcy ? -1 : 1;
+          A.y += d * oy * (aFix / sum); B.y -= d * oy * (bFix / sum);
+          bounce(A, 0, d); bounce(B, 0, -d);
+        }
+      }
+    }
+  }
+
+  // Odbicie: jeśli litera leci w stronę zderzenia (przeciwnie do nx/ny), zawraca na tej osi
+  function bounce(z, nx, ny) {
+    if (z.state !== "fly") { z.ex += nx * 20; return; }
+    let vx = Math.cos(z.heading), vy = Math.sin(z.heading);
+    if (nx && vx * nx < 0) vx = -vx;
+    if (ny && vy * ny < 0) vy = -vy;
+    z.heading = Math.atan2(vy, vx);
+    if (nx && z.ex * nx < 0) z.ex = -z.ex * 0.6;
+    if (ny && z.ey * ny < 0) z.ey = -z.ey * 0.6;
   }
 
   function render(t) {
@@ -266,17 +334,16 @@
       if (z.state === "gone") continue;
       if (z.grow < 1) z.grow = Math.min(1, z.grow + dt / 1.4);
 
-      if (z.state === "leaving") {
-        // ulatują w górę coraz szybciej, lekko się kołysząc
-        z.lift += 520 * dt;
-        z.x += (Math.cos(z.heading) * z.speed * 0.6 + z.ex) * dt;
-        z.y += (-80 - z.lift + z.ey) * dt;
+      if (z.state === "rising" || z.state === "parked") {
+        // ulatują w górę coraz szybciej i stają pod górną krawędzią
+        if (z.state === "rising") z.lift = Math.min(z.lift + 900 * dt, 1400);
+        z.x += z.ex * dt;
+        if (z.state === "rising") z.y += (-80 - z.lift + z.ey) * dt;
+        else z.y += (z.ey - (z.y - ZZZ.topGap) * 3) * dt; // odepchnięta palcem wraca pod krawędź
         z.ex *= damp; z.ey *= damp;
-        if (z.y + z.h < -40) {
-          z.state = "gone";
-          z.el.classList.add("is-gone");
-          if (!z.original) { z.el.remove(); z.dead = true; }
-        }
+        if (z.y <= ZZZ.topGap) { z.y = ZZZ.topGap; z.state = "parked"; z.lift = 0; z.ey = 0; }
+        z.x = Math.min(Math.max(z.x, 0), Math.max(0, W - z.w));
+        z.y = Math.min(z.y, Math.max(ZZZ.topGap, H - z.h));
         continue;
       }
 
@@ -287,7 +354,8 @@
       const vx = Math.cos(z.heading) * z.speed, vy = Math.sin(z.heading) * z.speed;
       z.x += (vx + z.ex) * dt;
       z.y += (vy + z.ey) * dt;
-      z.ex *= damp; z.ey *= damp;
+      const dmp = z.grow < 1 ? Math.exp(-dt * 1.1) : damp; // świeżo wyrzucona leci dalej
+      z.ex *= dmp; z.ey *= dmp;
 
       // odbicie od krawędzi ekranu
       if (z.x < 0) { z.x = 0; z.heading = Math.PI - z.heading; z.ex = Math.abs(z.ex); }
@@ -295,18 +363,24 @@
       if (z.y < 0) { z.y = 0; z.heading = -z.heading; z.ey = Math.abs(z.ey); }
       else if (z.y + z.h > H) { z.y = Math.max(0, H - z.h); z.heading = -z.heading; z.ey = -Math.abs(z.ey); }
     }
-    for (let i = zs.length - 1; i >= 0; i--) if (zs[i].dead) zs.splice(i, 1);
+    if (ZZZ.collide) collide();
 
-    // wracające „Z” po zaśnięciu, potem dokładanie nowych
+    // na starcie „Z” z makiety wylatują po kolei, potem dokładamy nowe;
+    // gdy nad głową nie ma miejsca, czekamy chwilę i próbujemy znowu
     if (zzzMode === "returning" && returnQueue.length && t >= nextSpawnAt) {
-      const z = returnQueue.shift();
+      const z = returnQueue[0];
       sizeZ(z);
-      spawnFromHead(z);
-      nextSpawnAt = t + ZZZ.returnGapMs;
-      if (!returnQueue.length) { zzzMode = "asleep"; nextSpawnAt = t + ZZZ.firstSpawnMs; }
+      if (headIsFree(z.w, z.h)) {
+        returnQueue.shift();
+        spawnFromHead(z);
+        nextSpawnAt = t + ZZZ.returnGapMs;
+        if (!returnQueue.length) { zzzMode = "asleep"; nextSpawnAt = t + ZZZ.firstSpawnMs; }
+      } else nextSpawnAt = t + 250;
     } else if (zzzMode === "asleep" && ZZZ.accumulate && t >= nextSpawnAt) {
-      if (zs.length < ZZZ.max) addZ();
-      nextSpawnAt = t + ZZZ.spawnEveryMs * (0.8 + Math.random() * 0.4);
+      const n = zs.filter((z) => z.state !== "gone").length;
+      if (n >= ZZZ.max) nextSpawnAt = t + ZZZ.spawnEveryMs;
+      else if (addZ()) nextSpawnAt = t + ZZZ.spawnEveryMs * (0.8 + Math.random() * 0.4);
+      else nextSpawnAt = t + 250;
     }
 
     render(t);
@@ -322,55 +396,39 @@
     }
   }
 
-  // Miś się budzi: „Z” ulatują w górę (albo gasną przy ograniczonym ruchu)
+  // Miś się budzi: „Z” ulatują w górę i zatrzymują się pod górną krawędzią.
+  // Te, które jeszcze nie wyleciały z głowy, czekają (wylecą, gdy miś zaśnie).
+  let modeBeforeWake = "asleep";
   function zzzWake() {
-    if (zzzMode === "leaving" || zzzMode === "gone") return;
-    const alive = zs.filter((z) => z.state === "fly");
-    if (alive.length) lastColors = [...new Set(alive.map((z) => z.color))];
-    returnQueue = [];
-    zzzMode = "leaving";
+    if (zzzMode === "parked" || reduceMotion || !ZZZ.flyAwayOnWake) return;
+    modeBeforeWake = zzzMode;
+    zzzMode = "parked";
     for (const z of zs) {
       if (z.state !== "fly") continue;
-      if (reduceMotion || !ZZZ.flyAwayOnWake) {
-        z.state = "gone";
-        z.el.classList.add("is-gone");
-        if (!z.original) { z.el.remove(); z.dead = true; }
-      } else {
-        z.state = "leaving";
-        z.lift = Math.random() * 120;
-        z.grow = 1;
-      }
+      z.state = "rising";
+      z.lift = Math.random() * 160;
+      z.grow = 1;
     }
-    for (let i = zs.length - 1; i >= 0; i--) if (zs[i].dead) zs.splice(i, 1);
-    if (reduceMotion) zzzMode = "gone";
   }
 
-  // Miś zasnął: 4 „Z” z makiety wracają (wylatują z głowy po kolei)
+  // Miś zasnął: „Z” odklejają się od krawędzi i znów krążą
   function zzzSleep() {
-    if (zzzMode === "asleep" || zzzMode === "returning") return;
-    const originals = zs.filter((z) => z.original);
-    if (reduceMotion) {
-      const start = startPositions();
-      for (const z of originals) {
-        z.state = "fly"; z.grow = 1; z.x = start[z.shape].x; z.y = start[z.shape].y;
-        z.el.classList.remove("is-gone");
-      }
-      zzzMode = "asleep";
-      render(performance.now());
-      return;
+    if (zzzMode !== "parked") return;
+    for (const z of zs) {
+      if (z.state !== "rising" && z.state !== "parked") continue;
+      z.state = "fly"; z.lift = 0;
+      z.heading = Math.PI / 2 + (Math.random() - 0.5) * 1.6; // w dół, w losową stronę
+      z.ey = 50 + Math.random() * 40;
     }
-    // te, które jeszcze nie zdążyły odlecieć, zawracają od razu
-    for (const z of zs) if (z.state === "leaving") { z.state = "fly"; z.lift = 0; z.ey = 60; }
-    returnQueue = originals.filter((z) => z.state === "gone").sort(() => Math.random() - 0.5);
-    zzzMode = returnQueue.length ? "returning" : "asleep";
-    nextSpawnAt = performance.now() + (returnQueue.length ? 0 : ZZZ.firstSpawnMs);
+    zzzMode = returnQueue.length ? "returning" : modeBeforeWake === "returning" ? "asleep" : modeBeforeWake;
+    nextSpawnAt = performance.now() + (returnQueue.length ? ZZZ.returnGapMs : ZZZ.firstSpawnMs);
   }
 
   // Dotyk: „Z” uciekają spod palca i wracają na swój tor
   function pushFrom(px, py) {
     if (reduceMotion) return;
     for (const z of zs) {
-      if (z.state !== "fly") continue;
+      if (z.state === "gone") continue;
       const cx = z.x + z.w / 2, cy = z.y + z.h / 2;
       const dx = cx - px, dy = cy - py;
       const d = Math.hypot(dx, dy) || 1;
@@ -389,10 +447,11 @@
   document.addEventListener("touchstart", onTouch, { passive: true });
   document.addEventListener("touchmove", onTouch, { passive: true });
 
-  // Kolory do podświetlania tekstu: widoczne „Z”, a gdy wszystkie odleciały —
-  // te, które były na ekranie w chwili budzenia
+  window.nanulakZzz = { list: zs, box }; // podgląd do testów w konsoli
+
+  // Kolory do podświetlania tekstu: „Z” widoczne na ekranie
   function zzzColors() {
-    const alive = zs.filter((z) => z.state === "fly");
+    const alive = zs.filter((z) => z.state !== "gone");
     return alive.length ? alive.map((z) => z.color) : lastColors;
   }
 
@@ -686,7 +745,11 @@
 
   reduceMotionQuery.addEventListener?.("change", (e) => {
     reduceMotion = e.matches;
-    if (reduceMotion) placeAll(true);
+    if (reduceMotion) {
+      returnQueue = []; zzzMode = "asleep";
+      for (const z of zs) { z.state = "fly"; z.grow = 1; z.el.classList.remove("is-gone"); }
+      placeAll(true);
+    }
     startMotion();
   });
 
